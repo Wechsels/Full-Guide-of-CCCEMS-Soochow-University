@@ -23,6 +23,9 @@ hide:
 
 <p class="home-hint" id="home-search-hint">共 60 门课程，输入课名即时筛选；也可以 <a href="#课程速查表">按类别看课程速查表</a>，或直接去 <a href="#苏大材化学习时光">学习时光</a> · <a href="#苏大材化资料">事务资料</a> · <a href="#苏大材化书籍推荐">书籍推荐</a>。</p>
 
+!!! tip "Agent Skill（免安装）：让 AI 助手帮你找资料、下载、问答与投稿"
+    复制给你的 AI 助手：[查资料与下载](下载中心.md#agent-download) · [投稿](提交指南.md#agent-contribute) · [安装与更新 Skill](提交指南.md#agent-install)
+
 这是一篇苏州大学材化部的本科学习指南，也是对自己大学三年学习生涯的一个纪念。
 
 本指南由苏大材化 22 级学长编写并维护，可以帮助学弟学妹快速了解材化部、高效完成材化部本科专业的学习。如有补充与建议，欢迎到 [GitHub Discussions](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/discussions) 留言、按 [提交指南](提交指南.md) 投稿，或邮件 [heyurui@alu.suda.edu.cn](mailto:heyurui@alu.suda.edu.cn)。
@@ -73,6 +76,10 @@ hide:
 <!-- RECENTLY_UPDATED_DOCS -->
 
 ### 更新日志
+
+- **2026-12-21　Agent Skill 与 AI 助手投稿**
+    - 新增免安装 Agent Skill 提示词：复制给 AI 助手即可查资料、下载、问答和检查更新，确认后还可协助投稿。
+    - 投稿与下载提示词已附隐私、Git 身份和文件安全提醒，可在[提交指南](提交指南.md#agent-install)选用 `gh skill` 安装与更新。
 
 - **2026-12-21　下载中心、提交指南与自动化上线**
     - 新增[下载中心](下载中心.md)：可按分类或文件夹筛选、搜索、多选，并在浏览器本地打包成 ZIP（保留原始中文目录结构），不必再逐个文件下载或整库克隆。

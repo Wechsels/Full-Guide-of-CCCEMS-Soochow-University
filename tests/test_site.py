@@ -3,6 +3,7 @@
 """scripts/check_site.py 的独立测试（基于临时小样例，不依赖真实站点构建）。"""
 
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -45,6 +46,41 @@ class SiteCheckBase(unittest.TestCase):
                 })
         (self.site / "downloads.json").write_text(
             json.dumps({"files": records}, ensure_ascii=False), encoding="utf-8")
+
+    def write_agent(self):
+        """根据当前 downloads.json 写入最小合法 agent 索引。"""
+        dl = json.loads((self.site / "downloads.json").read_text(encoding="utf-8"))
+        ref = "0" * 40
+        groups = {}
+        for rec in dl["files"]:
+            if isinstance(rec, dict) and isinstance(rec.get("path"), str):
+                group = "/".join(rec["path"].split("/")[:2])
+                groups.setdefault(group, []).append({
+                    "path": rec["path"],
+                    "size": rec.get("size", 0),
+                    "oid": "git:" + "0" * 40,
+                })
+        agent = self.site / "agent"
+        agent.mkdir(exist_ok=True)
+        (agent / "version.json").write_text(
+            json.dumps({"schema": 1, "ref": ref, "skill": "1.0.0"},
+                       ensure_ascii=False), encoding="utf-8")
+        catalog_groups = []
+        for path in sorted(groups):
+            index = hashlib.sha256(path.encode("utf-8")).hexdigest()[:16] + ".json"
+            files = groups[path]
+            (agent / index).write_text(
+                json.dumps({"schema": 1, "ref": ref, "files": files},
+                           ensure_ascii=False), encoding="utf-8")
+            catalog_groups.append({
+                "path": path,
+                "index": index,
+                "count": len(files),
+                "size": sum(f["size"] for f in files),
+            })
+        (agent / "catalog.json").write_text(
+            json.dumps({"schema": 1, "ref": ref, "groups": catalog_groups},
+                       ensure_ascii=False), encoding="utf-8")
 
     def run_check(self, **kwargs):
         return check_site.check_site(self.site, **kwargs)
@@ -231,6 +267,7 @@ class TestSitePrefix(SiteCheckBase):
 
     def test_cli_base_path_option(self):
         self.write("index.html", '<a href="/Full-Guide-of-CCCEMS-Soochow-University/./">home</a>')
+        self.write_agent()
         summary = pathlib.Path(self._tmp.name) / "summary.md"
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -250,6 +287,7 @@ class TestCli(SiteCheckBase):
         self.write("index.html",
                    '<h1 id="top">首页</h1><a href="#top">top</a>'
                    '<a href="downloads/?path=材化部课程/无机化学">dl</a>')
+        self.write_agent()
         summary = pathlib.Path(self._tmp.name) / "summary.md"
 
         buf = io.StringIO()
@@ -277,6 +315,14 @@ class TestCli(SiteCheckBase):
         self.assertEqual(code, 1)
         text = summary.read_text(encoding="utf-8")
         self.assertIn("missing.html", text)
+
+    def test_cli_missing_agent_directory_reported(self):
+        self.write("index.html", "<h1>首页</h1>")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = check_site.main(["--site", str(self.site)])
+        self.assertEqual(code, 1)
+        self.assertIn("缺少 site/agent 目录", buf.getvalue())
 
 
 if __name__ == "__main__":

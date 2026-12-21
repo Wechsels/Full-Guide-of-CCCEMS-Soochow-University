@@ -13,11 +13,14 @@
   3. 所有 ?path= 下载预筛值在 site/downloads.json 中至少匹配一条文件记录
      （path == 预筛值 或 path 以「预筛值/」开头，与 download-center.js 一致）。
   4. site/downloads.json 根结构为 {"files": [{"path","size","url","source"}]}。
+  5. 若存在 site/agent/，校验 version.json、catalog.json 与各分片的结构、哈希、
+     引用 ref 一致，并与 downloads.json 的文件、分组、数量、大小一致。
 
 退出码: 0 = 通过; 1 = 存在错误。
 """
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -43,6 +46,10 @@ URL_ATTRS = {
     "audio": "src",
 }
 DOWNLOAD_FIELDS = ("path", "size", "url", "source")
+AGENT_SCHEMA = 1
+GIT_REF_RE = re.compile(r"^[0-9a-f]{40}$")
+AGENT_INDEX_RE = re.compile(r"^[0-9a-f]{16}\.json$")
+AGENT_OID_RE = re.compile(r"^(?:git:[0-9a-f]{40}|sha256:[0-9a-f]{64})$")
 
 
 class _PageParser(HTMLParser):
@@ -114,6 +121,146 @@ def _validate_downloads(site_root):
     return files, errors
 
 
+def _is_nonneg_int(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _agent_group_path(rel_path):
+    return "/".join(rel_path.split("/")[:2])
+
+
+def _validate_agent(site_root, downloads, require_agent=False):
+    stats = {"agent_groups": 0, "agent_files": 0}
+    ad = site_root / "agent"
+    if not ad.exists():
+        return (["缺少 site/agent 目录"] if require_agent else []), stats
+    if not ad.is_dir():
+        return ["site/agent 不是目录"], stats
+    err = []
+
+    def load(name):
+        path = ad / name
+        if not path.is_file():
+            err.append("agent/%s 缺失" % name)
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            err.append("agent/%s 无法解析为 JSON: %s" % (name, exc))
+            return None
+        if not isinstance(data, dict):
+            err.append("agent/%s 根结构应为对象" % name)
+            return None
+        return data
+
+    def meta(data, name):
+        if type(data.get("schema")) is not int or data.get("schema") != AGENT_SCHEMA:
+            err.append("agent/%s schema 应为 %d" % (name, AGENT_SCHEMA))
+        value = data.get("ref")
+        if isinstance(value, str) and GIT_REF_RE.fullmatch(value):
+            return value
+        err.append("agent/%s ref 应为 40 位小写十六进制 Git HEAD" % name)
+
+    version, catalog = load("version.json"), load("catalog.json")
+    vref = meta(version, "version.json") if version is not None else None
+    if version is not None and not (
+            isinstance(version.get("skill"), str) and version["skill"].strip()):
+        err.append("agent/version.json skill 应为非空字符串")
+    cref = meta(catalog, "catalog.json") if catalog is not None else None
+    if vref and cref and vref != cref:
+        err.append("agent/catalog.json ref 与 agent/version.json 不一致")
+    ref = vref or cref
+    dl_map = {r["path"]: r["size"] for r in downloads} if downloads is not None else None
+    groups = catalog.get("groups") if catalog is not None else []
+    if catalog is not None and not isinstance(groups, list):
+        err.append("agent/catalog.json groups 应为数组")
+        groups = []
+
+    shard_files, seen_index, seen_paths = {}, set(), set()
+    totals = [0, 0]
+    for i, group in enumerate(groups or []):
+        label = "agent/catalog.json groups[%d]" % i
+        if not isinstance(group, dict):
+            err.append("%s 不是对象" % label)
+            continue
+        path, index, count, size = (group.get(k) for k in ("path", "index", "count", "size"))
+        if not (isinstance(path, str) and path and isinstance(index, str)
+                and AGENT_INDEX_RE.fullmatch(index)
+                and _is_nonneg_int(count) and _is_nonneg_int(size)):
+            err.append("%s 字段类型/取值无效" % label)
+            continue
+        if path in seen_paths:
+            err.append("%s path 重复: %s" % (label, path))
+            continue
+        seen_paths.add(path)
+        totals[0], totals[1] = totals[0] + count, totals[1] + size
+        if index != hashlib.sha256(path.encode()).hexdigest()[:16] + ".json":
+            err.append("%s index 与 path 的 SHA-256 前缀不一致: %s" % (label, path))
+        if index in seen_index:
+            err.append("%s index 重复: %s" % (label, index))
+            continue
+        seen_index.add(index)
+        stats["agent_groups"] += 1
+        slabel = "agent/" + index
+        shard = load(index)
+        if shard is None:
+            continue
+        sref = meta(shard, index)
+        if ref and sref and sref != ref:
+            err.append("%s ref 与 version/catalog 不一致" % slabel)
+        files = shard.get("files")
+        if not isinstance(files, list):
+            err.append("%s files 应为数组" % slabel)
+            continue
+        local = {}
+        for j, rec in enumerate(files):
+            flabel = "%s files[%d]" % (slabel, j)
+            rec = rec if isinstance(rec, dict) else {}
+            fp, fsz, oid = rec.get("path"), rec.get("size"), rec.get("oid")
+            if not (isinstance(fp, str) and fp and _is_nonneg_int(fsz)
+                    and isinstance(oid, str) and AGENT_OID_RE.fullmatch(oid)):
+                err.append("%s 字段类型/取值无效" % flabel)
+                continue
+            if _agent_group_path(fp) != path:
+                err.append("%s 文件归属分组不一致: %s" % (slabel, fp))
+            if fp in local:
+                err.append("%s path 重复: %s" % (slabel, fp))
+                continue
+            local[fp] = fsz
+            if fp in shard_files:
+                err.append("文件出现在多个 agent 分片中: %s" % fp)
+            else:
+                shard_files[fp] = fsz
+        if count != len(files):
+            err.append("%s files 数量 %d 与 catalog count=%d 不一致"
+                       % (slabel, len(files), count))
+        if size != sum(local.values()):
+            err.append("%s files 大小总和 %d 与 catalog size=%d 不一致"
+                       % (slabel, sum(local.values()), size))
+    stats["agent_files"] = len(shard_files)
+
+    if dl_map is not None:
+        missing = sorted(set(dl_map) - set(shard_files))
+        extra = sorted(set(shard_files) - set(dl_map))
+        diff = sorted(p for p in set(dl_map) & set(shard_files) if dl_map[p] != shard_files[p])
+        if missing:
+            err.append("agent 分片缺少 downloads.json 文件 %d 个（如 %s）" % (len(missing), missing[0]))
+        if extra:
+            err.append("agent 分片多出 downloads.json 之外的文件 %d 个（如 %s）" % (len(extra), extra[0]))
+        if diff:
+            err.append("agent 分片文件大小与 downloads.json 不一致 %d 个（如 %s）" % (len(diff), diff[0]))
+        if totals[0] != len(dl_map):
+            err.append("agent/catalog.json 总 count=%d 与 downloads.json 的 %d 不一致"
+                       % (totals[0], len(dl_map)))
+        if totals[1] != sum(dl_map.values()):
+            err.append("agent/catalog.json 总 size=%d 与 downloads.json 的 %d 不一致"
+                       % (totals[1], sum(dl_map.values())))
+    for entry in sorted(ad.iterdir()):
+        if entry.is_file() and AGENT_INDEX_RE.fullmatch(entry.name) and entry.name not in seen_index:
+            err.append("agent/%s 未被 catalog.json 引用" % entry.name)
+    return err, stats
+
+
 def _normalize_base_path(path):
     path = (path or "/").strip()
     if not path.startswith("/"):
@@ -163,7 +310,7 @@ def _resolve_target(site_root, page, path_part, base_path="/"):
     return target
 
 
-def check_site(site_dir, base_path=None):
+def check_site(site_dir, base_path=None, require_agent=False):
     """检查生成站点，返回 (errors: list[str], stats: dict)。"""
     site_root = Path(site_dir).resolve()
     if base_path is None:
@@ -176,6 +323,8 @@ def check_site(site_dir, base_path=None):
         "fragment_links": 0,
         "download_files": 0,
         "download_filters": 0,
+        "agent_groups": 0,
+        "agent_files": 0,
     }
     if not site_root.is_dir():
         return ["站点目录不存在: %s" % site_root], stats
@@ -187,6 +336,9 @@ def check_site(site_dir, base_path=None):
     errors.extend(dl_errors)
     stats["download_files"] = len(downloads or [])
     dl_paths = [r["path"] for r in downloads] if downloads is not None else None
+    agent_errors, agent_stats = _validate_agent(site_root, downloads, require_agent=require_agent)
+    errors.extend(agent_errors)
+    stats.update(agent_stats)
 
     for page, (ids, refs) in pages.items():
         page_rel = page.relative_to(site_root).as_posix()
@@ -259,6 +411,8 @@ def _format_summary(errors, stats):
         "- 本地链接/资源：%d（其中片段检查 %d）" % (
             stats["local_links"], stats["fragment_links"]),
         "- downloads.json 文件记录：%d" % stats["download_files"],
+        "- agent 索引分组：%d（文件 %d）" % (
+            stats["agent_groups"], stats["agent_files"]),
         "- 下载预筛 ?path=：%d" % stats["download_filters"],
         "- 错误：%d" % len(errors),
     ]
@@ -288,11 +442,12 @@ def main(argv=None):
     site = args.site_opt or args.site_pos or str(DEFAULT_SITE)
     base_path = args.base_path if args.base_path is not None else _base_path_from_config()
 
-    errors, stats = check_site(site, base_path=base_path)
+    errors, stats = check_site(site, base_path=base_path, require_agent=True)
     print("站点目录: %s" % Path(site).resolve())
-    print("HTML 页面: %d | 本地链接: %d | 片段检查: %d | downloads.json 文件: %d | ?path= 预筛: %d" % (
+    print("HTML 页面: %d | 本地链接: %d | 片段检查: %d | downloads.json 文件: %d | ?path= 预筛: %d | agent 分组: %d | agent 文件: %d" % (
         stats["html_pages"], stats["local_links"], stats["fragment_links"],
-        stats["download_files"], stats["download_filters"]))
+        stats["download_files"], stats["download_filters"],
+        stats["agent_groups"], stats["agent_files"]))
     if errors:
         print("错误: %d" % len(errors))
         for err in errors:
