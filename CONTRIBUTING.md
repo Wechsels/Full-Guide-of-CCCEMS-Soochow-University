@@ -4,9 +4,9 @@
 
 - 投稿 / 纠错（非技术同学首选）：到 [Issues](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/issues/new/choose) 选择对应表单填写。
 - 邮件：[heyurui@alu.suda.edu.cn](mailto:heyurui@alu.suda.edu.cn)（大文件、隐私或版权相关请走邮件）。
-- 进阶（Pull Request）：先读[投稿指南](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/提交指南.md)，再按 PR 模板提交。
+- 进阶（Pull Request）：先读[提交指南](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/提交指南.md)，再按 PR 模板提交。
 
-命名、授权、隐私与大文件等详细规范见[投稿指南](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/提交指南.md)。
+命名、授权、隐私与大文件等详细规范见[提交指南](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/提交指南.md)。
 
 ## 维护者小节
 

@@ -14,7 +14,7 @@
 | :--- | :--- |
 | 浏览 / 查找资料 | [网页版](https://wechsels.github.io/Full-Guide-of-CCCEMS-Soochow-University/) · [GitHub 课程目录](docs/材化部课程/) |
 | 下载资料 | [下载中心](https://wechsels.github.io/Full-Guide-of-CCCEMS-Soochow-University/下载中心/) —— 按目录筛选、勾选后打包下载 |
-| 投稿 / 纠错 / 提建议 | [投稿指南](docs/提交指南.md) · [提交 Issue](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/issues/new/choose) · [邮件](mailto:heyurui@alu.suda.edu.cn) |
+| 投稿 / 纠错 / 提建议 | [提交指南](docs/提交指南.md) · [提交 Issue](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/issues/new/choose) · [邮件](mailto:heyurui@alu.suda.edu.cn) |
 | 选课交流 / 提问 | [GitHub Discussions](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/discussions) |
 
 ## 友情链接
