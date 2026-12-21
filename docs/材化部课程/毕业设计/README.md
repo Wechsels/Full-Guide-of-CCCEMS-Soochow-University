@@ -1,4 +1,4 @@
-# 材料与化学化工学部毕业设计
+# 毕业设计
 
 > 材化部毕业设计主要在大四整个学年进行，需要提前联系毕业导师。
 
@@ -43,10 +43,10 @@
 
 ## 资料下载
 
-> 以下链接跳转至 GitHub 仓库对应目录，便于直接下载。
-
+- [按需勾选下载本课程资料](../../下载中心.md?path=材化部课程/毕业设计)
 - [下载学位论文 Word 模板（.dotx）](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/材化部课程/毕业设计/2209401051_何昱锐_BachelorDegreeThesis_StandardTemplate.dotx)
 
 ## 相关链接
 
+- [补充或纠正资料](../../提交指南.md)
 - 返回[苏大材化课程总览](../..#苏大材化课程)

@@ -33,9 +33,8 @@
 
 ## 资料下载
 
-> 以下链接跳转至 GitHub 仓库对应目录，便于直接下载。
-
-- [下载本目录全部资料（GitHub 文件夹）](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/tree/main/docs/材化部书籍/自然科学类/化学专业相关)
+- [按需勾选下载](../../../下载中心.md?path=材化部书籍/自然科学类/化学专业相关)
+- [在 GitHub 仓库中浏览本目录（备用）](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/tree/main/docs/材化部书籍/自然科学类/化学专业相关)
 
 ## 相关链接
 

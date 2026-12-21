@@ -1,0 +1,119 @@
+name: Markdown 外部链接巡检
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"  # 每周一 03:17 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: link-health
+  cancel-in-progress: false
+
+jobs:
+  link-health:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: "*.md"
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          lfs: false
+          persist-credentials: false
+
+      - name: 安装 lychee（固定版本并校验 SHA-256）
+        env:
+          VERSION: lychee-v0.24.2
+          ASSET: lychee-x86_64-unknown-linux-gnu.tar.gz
+          SHA256: 1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/lychee"
+          mkdir -p "$dir"
+          curl -fsSL -o "$dir/$ASSET" "https://github.com/lycheeverse/lychee/releases/download/$VERSION/$ASSET"
+          echo "$SHA256  $dir/$ASSET" | sha256sum -c -
+          tar -xzf "$dir/$ASSET" -C "$dir"
+          install -m 0755 "$dir/lychee-x86_64-unknown-linux-gnu/lychee" /usr/local/bin/lychee
+          lychee --version
+
+      - name: 检查外部链接
+        id: check
+        run: |
+          set +e
+          lychee --no-progress --scheme https --scheme http --exclude-all-private \
+            --accept '100..=103,200..=299,401,403,429' \
+            --exclude '^https://github\.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University(/.*)?$' \
+            --exclude '^https://wechsels\.github\.io/Full-Guide-of-CCCEMS-Soochow-University(/.*)?$' \
+            --max-retries 3 --retry-wait-time 5 --timeout 30 \
+            --max-concurrency 4 --host-concurrency 2 \
+            --format json --output lychee.json 'docs/**/*.md'
+          rc=$?
+          set -e
+
+          result=error
+          checked=0
+          if [ -s lychee.json ] && jq -e 'has("total") and has("successful") and has("excludes")' lychee.json >/dev/null; then
+            checked=$(jq -r '(.total - .excludes)' lychee.json)
+            if [ "$checked" -gt 0 ]; then
+              if [ "$rc" -eq 0 ] && [ "$(jq -r '.successful' lychee.json)" -gt 0 ]; then
+                result=ok
+              elif [ "$rc" -eq 2 ]; then
+                result=failed
+              fi
+            fi
+          fi
+
+          {
+            echo "## Markdown 外部链接巡检"
+            if [ -s lychee.json ] && jq -e 'has("total")' lychee.json >/dev/null; then
+              jq -r '"总链接：\(.total)，成功：\(.successful)，排除：\(.excludes)，失败：\(.errors)，超时：\(.timeouts)"' lychee.json
+              jq -r '((.error_map // {}), (.timeout_map // {})) | to_entries[]? | .key as $file | (.value // [])[]? | "- `\($file)`: \(.url) (\(.status.text // "timeout"))"' lychee.json
+            else
+              echo "未生成有效 JSON 报告（lychee 退出码：${rc}）。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "lychee 退出码=${rc}，非排除链接=${checked}，结果=${result}"
+          echo "result=${result}" >> "$GITHUB_OUTPUT"
+
+      - name: 维护跟踪 Issue
+        if: steps.check.outputs.result == 'ok' || steps.check.outputs.result == 'failed'
+        uses: actions/github-script@v9
+        env:
+          RESULT: ${{ steps.check.outputs.result }}
+        with:
+          script: |
+            const marker = '<!-- link-health-issue -->';
+            const title = '[自动巡检] Markdown 外部链接疑似失效';
+            const { owner, repo } = context.repo;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const body = `${marker}\n## 自动巡检：Markdown 外部链接疑似失效\n\n本次巡检发现外部链接异常，详情见 [Actions 运行日志与汇总](${runUrl})。\n本 Issue 由巡检工作流自动维护：恢复后关闭，再次失败时复用，请勿手动关闭。`;
+            const issues = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'all', per_page: 100 });
+            const mine = issues.filter(i => !i.pull_request && i.user?.login === 'github-actions[bot]' && (i.body || '').includes(marker)).sort((a, b) => a.number - b.number);
+            const open = mine.filter(i => i.state === 'open');
+            if (process.env.RESULT === 'ok') {
+              for (const issue of open) await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'completed' });
+              core.info(open.length ? `已关闭跟踪 Issue #${open[0].number}` : '巡检通过，无需关闭 Issue。');
+              return;
+            }
+            const target = open[0] || mine.find(i => i.state === 'closed');
+            if (target) {
+              await github.rest.issues.update({ owner, repo, issue_number: target.number, body, state: 'open' });
+              for (const extra of open.slice(1)) await github.rest.issues.update({ owner, repo, issue_number: extra.number, state: 'closed', state_reason: 'not_planned' });
+              core.info(`已复用跟踪 Issue #${target.number}`);
+            } else {
+              const { data } = await github.rest.issues.create({ owner, repo, title, body });
+              core.info(`已创建跟踪 Issue #${data.number}`);
+            }
+
+      - name: 按结果设置工作流状态
+        if: steps.check.outputs.result != 'ok'
+        run: |
+          echo "::error::外部链接巡检失败或工具异常，请查看汇总与日志。"
+          exit 1

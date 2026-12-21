@@ -1,0 +1,66 @@
+name: PR Check & Preview
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+# 只读权限：fork PR 无写权限，不部署 Pages
+permissions:
+  contents: read
+
+# 同一 PR（或手动触发的同一 ref）新任务取消旧任务
+concurrency:
+  group: pr-check-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONIOENCODING: utf-8
+  # 兜底：即使触发 git-lfs smudge filter，也不下载 LFS 大文件
+  GIT_LFS_SKIP_SMUDGE: "1"
+
+jobs:
+  check:
+    name: Check & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout（浅克隆，不拉 LFS，不保留凭据）
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run Python unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run issue triage tests (Node)
+        run: node tests/issue-triage.test.js
+
+      - name: Check course README conventions
+        run: python scripts/check_courses.py
+
+      - name: Build MkDocs site
+        run: mkdocs build --strict
+
+      - name: Check site links, fragments and download prefilter
+        run: python scripts/check_site.py --site site --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload short-lived static preview artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-preview-${{ github.event.pull_request.number || github.run_number }}
+          path: site
+          retention-days: 3
+          if-no-files-found: error

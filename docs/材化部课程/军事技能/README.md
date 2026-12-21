@@ -18,10 +18,9 @@
 
 ## 资料下载
 
-> 以下链接跳转至 GitHub 仓库对应目录，便于直接下载。
-
-- [下载本课程全部资料（GitHub 文件夹）](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/tree/main/docs/材化部课程/军事技能)
+> 本课程暂无附件资料，仅提供本文档中的学习建议。
 
 ## 相关链接
 
+- [补充或纠正资料](../../提交指南.md)
 - 返回[苏大材化课程总览](../..#苏大材化课程)

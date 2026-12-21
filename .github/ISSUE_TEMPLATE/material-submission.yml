@@ -1,0 +1,64 @@
+name: 投稿课程资料
+description: 向指南投稿课程资料（课件、笔记、试卷、习题、书籍等）
+title: "[投稿] 请填写课程 / 资料名称"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢投稿！先看[投稿指南](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/提交指南.md)，了解命名、授权与隐私要求。
+
+        > 本仓库是公开的：贴进这里的附件、网盘链接与提取码，**任何人不登录也能看到**，请先脱敏。涉及隐私或版权的内容请直接发邮件 heyurui@alu.suda.edu.cn，不要贴在这里。
+  - type: input
+    id: name
+    attributes:
+      label: 课程 / 资料名称
+      description: 例如「无机化学」「物理化学实验报告」
+      placeholder: 无机化学
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: 资料类别
+      description: 选择最接近的一项
+      options:
+        - 课程资料（课件 / 笔记 / 试卷 / 习题）
+        - 实验报告 / 实验资料
+        - 复习提纲 / 习题答案
+        - 电子书 / 书籍推荐
+        - 事务指南（选课 / 推免等）
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: 资料来源
+      description: 这份资料是谁的、从哪来的？
+      placeholder: 例：22 级无机化学课上自己整理的笔记；或某位学长分享的复习提纲
+    validations:
+      required: true
+  - type: checkboxes
+    id: auth
+    attributes:
+      label: 授权与隐私确认
+      description: 请逐条勾选确认
+      options:
+        - label: 我有权分享这份资料（自己创作，或已获得原作者 / 老师的同意）
+          required: true
+        - label: 资料中不含他人隐私信息（老师或同学的手机号、身份证号等）；如有，我会先打码
+          required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: 资料文件
+      description: 单个文件不超过 25 MB 可直接拖入本框上传（图片不超过 10 MB）。更大文件请上传网盘并粘贴分享链接 + 提取码，或发邮件。
+      placeholder: 拖入文件，或粘贴网盘链接 + 提取码
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: 补充说明（选填）
+      description: 对应的老师、学期、使用建议等
+      placeholder: 例：适用于 22 级以后《无机化学》上下学期

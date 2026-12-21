@@ -1,0 +1,37 @@
+name: Issue Triage
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  # Serialize runs per issue: finish the current run, then process only the latest pending event.
+  group: issue-triage-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    if: github.event.issue.pull_request == null
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout triage script and issue forms
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/scripts
+            .github/ISSUE_TEMPLATE
+          fetch-depth: 1
+          lfs: false
+          persist-credentials: false
+
+      - name: Triage issue
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { runTriage } = require(process.env.GITHUB_WORKSPACE + '/.github/scripts/issue-triage.js');
+            await runTriage({ github, context, core });

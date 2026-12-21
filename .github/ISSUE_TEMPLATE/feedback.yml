@@ -1,0 +1,30 @@
+name: 纠错 / 反馈
+description: 指出指南中的错误、过时信息，或提出改进建议
+title: "[纠错] 请简述问题"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢纠错！请尽量给出**具体位置**（页面链接 + 段落 / 表格），方便快速定位。
+  - type: input
+    id: page
+    attributes:
+      label: 出错位置
+      description: 页面标题或链接
+      placeholder: 例：无机化学 页面 / https://wechsels.github.io/...
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题描述
+      description: 哪里写错了 / 过时了 / 需要补充？
+      placeholder: 例：某老师的评价与实际不符；某门课已改用新教材
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: 建议（选填）
+      description: 你希望改成什么，或补充什么内容
+      placeholder: 例：建议补充 XX 老师的复习重点

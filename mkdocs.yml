@@ -8,17 +8,26 @@ edit_uri: edit/main/docs/
 docs_dir: docs
 site_dir: site
 
+# 构建时生成下载清单并解析站内链接，保留 Markdown 源文件。
+hooks:
+  - hooks/downloads.py
+  - hooks/links.py
+
 theme:
   name: material
   language: zh
+  icon:
+    repo: fontawesome/brands/github
+  logo: lib/Picture/README/苏大材化官网logo.png
+  favicon: lib/Picture/README/苏大材化官网logo.png
   features:
     - navigation.tabs
     - navigation.tabs.sticky
     - navigation.sections
-    - navigation.expand
     - navigation.indexes
     - navigation.top
     - navigation.tracking
+    - navigation.footer
     - search.suggest
     - search.highlight
     - search.share
@@ -27,21 +36,26 @@ theme:
     - toc.follow
   palette:
     - scheme: default
-      primary: indigo
-      accent: indigo
+      primary: red
+      accent: red
       toggle:
         icon: material/brightness-7
-        name: 切换深色模式
+        name: 切换到深色模式
     - scheme: slate
-      primary: indigo
-      accent: indigo
+      primary: red
+      accent: red
       toggle:
         icon: material/brightness-4
-        name: 切换浅色模式
-  font:
-    text: Noto Sans SC
-    code: JetBrains Mono
-  logo: lib/Picture/README/苏大材化官网logo.png
+        name: 切换到浅色模式
+  # 本地字体优先：关闭 Google Fonts 远程加载，字体栈见 lib/theme/extra.css
+  font: false
+
+extra_css:
+  - lib/theme/extra.css
+
+extra_javascript:
+  - lib/theme/site.js
+  - lib/theme/course-filter.js
 
 plugins:
   - search:
@@ -73,7 +87,6 @@ plugins:
         - "*.m4a"
         - "*.dotx"
         - "*.tif"
-
   - document-dates:
       type: date
       position: top
@@ -103,6 +116,9 @@ markdown_extensions:
   - pymdownx.details
   - pymdownx.superfences
   - pymdownx.snippets
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - pymdownx.tasklist:
       custom_checkbox: true
   - pymdownx.tilde
@@ -114,6 +130,15 @@ markdown_extensions:
 
 exclude_docs: |
   nav.md
+  # 四大资料目录只发布 Markdown；PDF / 图片 / Office / 压缩包等素材仅供下载中心与 GitHub 下载，不复制进站点
+  /材化部课程/**
+  !/材化部课程/**/*.md
+  /材化部学习/**
+  !/材化部学习/**/*.md
+  /材化部资料/**
+  !/材化部资料/**/*.md
+  /材化部书籍/**
+  !/材化部书籍/**/*.md
 
 extra:
   social:

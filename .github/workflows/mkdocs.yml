@@ -5,63 +5,67 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# 默认最小权限：只读取仓库内容；Pages 与 OIDC 写权限仅授予 deploy 任务
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  PYTHONIOENCODING: utf-8
+  # 兜底：不下载 Git LFS 大文件；下载清单由 hooks/downloads.py 基于 LFS 指针生成
+  GIT_LFS_SKIP_SMUDGE: "1"
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - name: Checkout（含 Git LFS）
-        uses: actions/checkout@v4
+      - name: Checkout（不拉取 LFS，不保留凭据）
+        uses: actions/checkout@v7
         with:
-          lfs: true
           fetch-depth: 0
+          lfs: false
+          submodules: false
+          persist-credentials: false
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
-          python-version: '3.x'
+          python-version: "3.x"
           cache: pip
           cache-dependency-path: requirements.txt
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        timeout-minutes: 5
+        run: python -m pip install -r requirements.txt
 
-      - name: 修正站内相对链接
-        run: python fix_links.py
-
-      - name: 准备站点首页 index.md
-        run: cp docs/README.md docs/index.md
-
-      - name: 为含 README.md 的子目录生成 index.md（ section-index 插件需要）
-        run: |
-          find docs -name "README.md" | while read -r f; do
-            dir=$(dirname "$f")
-            cp "$f" "$dir/index.md"
-          done
+      - name: Check course README conventions
+        run: python scripts/check_courses.py
 
       - name: Build site
-        run: mkdocs build
+        run: mkdocs build --strict
+
+      - name: Check built site（本地链接 / 锚点片段 / 下载预筛）
+        run: python scripts/check_site.py --site site
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

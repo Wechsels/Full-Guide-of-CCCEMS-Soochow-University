@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 选课交流 / 提问
+    url: https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/discussions
+    about: 选课、学习方法等开放式讨论，请到 GitHub Discussions。
+  - name: 版权删除请求
+    url: https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/提交指南.md#版权删除请求
+    about: 资料侵犯您的权益？请按指南中的版权删除流程，私下邮件联系。
+  - name: 查看投稿指南
+    url: https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/提交指南.md
+    about: 投稿、纠错与 Pull Request 的完整说明。

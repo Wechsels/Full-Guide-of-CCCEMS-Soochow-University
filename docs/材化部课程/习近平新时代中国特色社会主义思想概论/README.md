@@ -30,10 +30,10 @@
 
 ## 资料下载
 
-> 以下链接跳转至 GitHub 仓库对应目录，便于直接下载。
-
-- [下载本课程全部资料（GitHub 文件夹）](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/tree/main/docs/材化部课程/习近平新时代中国特色社会主义思想概论)
+- [按需勾选下载本课程资料](../../下载中心.md?path=材化部课程/习近平新时代中国特色社会主义思想概论)
+- [在 GitHub 文件夹中浏览本课程资料（备用）](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/tree/main/docs/材化部课程/习近平新时代中国特色社会主义思想概论)
 
 ## 相关链接
 
+- [补充或纠正资料](../../提交指南.md)
 - 返回[苏大材化课程总览](../..#苏大材化课程)

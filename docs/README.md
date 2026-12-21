@@ -1,35 +1,67 @@
-![苏州大学材化部官网logo](lib/Picture/README/苏大材化官网logo.png)
+---
+hide:
+  - navigation
+  - toc
+---
 
-# 苏州大学材料与化学化工学部完全指南
+<img class="home-logo" src="lib/Picture/README/苏大材化官网logo.png" alt="苏州大学材化部官网logo">
+
+# 苏州大学材料与化学化工学部完全指南 {: .home-title }
 
 > 养天地正气，法古今完人。
 
+## 快速开始
+
+<div class="home-actions">
+  <div class="home-search">
+    <input class="course-search home-search__input" id="home-course-search" type="search" placeholder="找课：输入课程名，如「物理化学」…" aria-label="输入课程名查找课程" autocomplete="off">
+    <div class="home-results" id="home-search-results" hidden aria-live="polite"></div>
+  </div>
+  <a class="home-cta home-cta--primary" href="下载中心.md">下载中心</a>
+  <a class="home-cta" href="提交指南.md">提交指南</a>
+</div>
+
+<p class="home-hint" id="home-search-hint">共 60 门课程，输入课名即时筛选；也可以 <a href="#课程速查表">按类别看课程速查表</a>，或直接去 <a href="#苏大材化学习时光">学习时光</a> · <a href="#苏大材化资料">事务资料</a> · <a href="#苏大材化书籍推荐">书籍推荐</a>。</p>
+
 这是一篇苏州大学材化部的本科学习指南，也是对自己大学三年学习生涯的一个纪念。
 
-本指南由苏大材化 22 级学长编写并维护，可以帮助学弟学妹快速了解材化部、高效完成材化部本科专业的学习。如有补充与建议，欢迎评论或邮件 *heyurui@alu.suda.edu.cn*。
+本指南由苏大材化 22 级学长编写并维护，可以帮助学弟学妹快速了解材化部、高效完成材化部本科专业的学习。如有补充与建议，欢迎到 [GitHub Discussions](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/discussions) 留言、按 [提交指南](提交指南.md) 投稿，或邮件 [heyurui@alu.suda.edu.cn](mailto:heyurui@alu.suda.edu.cn)。
 
 ---
 
 ## 目录
 
+<div class="home-toc" markdown>
+
 - [如何使用本指南](#如何使用本指南)
-- [苏大材化课程](#苏大材化课程)　·　[课程速查表](#课程速查表)　[专业必修](#专业必修)　[专业选修](#专业选修)　[跨专业选修](#跨专业选修)　[通识选修](#通识选修)　[公共基础](#公共基础)　[大类基础](#大类基础)
+- [苏大材化课程](#苏大材化课程)
+- [课程速查表](#课程速查表)
+- [专业必修](#专业必修)
+- [专业选修](#专业选修)
+- [跨专业选修](#跨专业选修)
+- [通识选修](#通识选修)
+- [公共基础](#公共基础)
+- [大类基础](#大类基础)
 - [苏大材化资料](#苏大材化资料)
 - [苏大材化书籍推荐](#苏大材化书籍推荐)
 - [苏大材化学习时光](#苏大材化学习时光)
-- [友情感谢](#友情感谢)　·　[声明](#声明)
+- [友情感谢](#友情感谢)
+- [声明](#声明)
+
+</div>
 
 ---
 
 ## 如何使用本指南
 
-| 你是… | 建议先看 |
-| :--- | :--- |
-| 刚入学的萌新 | [材化部基本常识](材化部学习/大一上学期/材化部基本常识.md) → [学习时光 · 大一上](#大一上学期) |
-| 想找某门课的资料 | [课程速查表](#课程速查表)（Ctrl+F 搜课名） |
-| 想了解某门课怎么学 | 进入对应课程文件夹，看其中的 `README.md`（课程学习建议写在里面） |
-| 想推免 / 转专业 / 选课 | [苏大材化资料](#苏大材化资料) |
-| 想找课外书 | [苏大材化书籍推荐](#苏大材化书籍推荐) |
+??? tip "展开：按你的情况快速定位（你是… → 建议先看）"
+    | 你是… | 建议先看 |
+    | :--- | :--- |
+    | 刚入学的萌新 | [材化部基本常识](材化部学习/大一上学期/材化部基本常识.md) → [学习时光 · 大一上](#大一上学期) |
+    | 想找某门课的资料 | [课程速查表](#课程速查表)（按类别筛选或输入课名） |
+    | 想了解某门课怎么学 | 进入对应课程文件夹，看其中的 `README.md`（课程学习建议写在里面） |
+    | 想推免 / 转专业 / 选课 | [苏大材化资料](#苏大材化资料) |
+    | 想找课外书 | [苏大材化书籍推荐](#苏大材化书籍推荐) |
 
 !!! info "阅读约定"
     每门课程的学习建议（授课老师评价、复习方法、参考书等）统一写在**该课程文件夹下的 `README.md`** 里，同时该文件介绍文件夹内的资料构成与目录树。学位论文模板见 [毕业设计](材化部课程/毕业设计)。
@@ -56,40 +88,99 @@
 
 ### 课程速查表
 
-下表汇总全部课程，便于按课名快速检索（Ctrl+F）。各课程的详细资料与学习建议见对应文件夹。
+> 下表汇总全部课程，可按**类别筛选**或**输入课名**快速定位（亦可 Ctrl+F）。各课程的详细资料与学习建议见对应文件夹。
 
-| 课程 | 类别 | 课程 | 类别 |
-| :--- | :--- | :--- | :--- |
-| [无机化学](材化部课程/无机化学) | 大类基础 | [无机化学实验](材化部课程/无机化学实验) | 大类基础 |
-| [有机化学](材化部课程/有机化学) | 大类基础 | [有机化学实验](材化部课程/有机化学实验) | 大类基础 |
-| [分析化学](材化部课程/分析化学) | 大类基础 | [分析化学实验](材化部课程/分析化学实验) | 大类基础 |
-| [物理化学](材化部课程/物理化学) | 大类基础 | [物理化学实验](材化部课程/物理化学实验) | 大类基础 |
-| [高等数学](材化部课程/高等数学) | 公共基础 | [普通物理](材化部课程/普通物理) | 公共基础 |
-| [普通物理实验](材化部课程/普通物理实验) | 公共基础 | [大学英语](材化部课程/大学英语) | 公共基础 |
-| [程序设计及应用（Python）](材化部课程/程序设计及应用（Python）) | 公共基础 | [计算机信息技术（计算思维）](材化部课程/计算机信息技术（计算思维）) | 公共基础 |
-| [军事技能](材化部课程/军事技能) | 公共基础 | [军事理论](材化部课程/军事理论) | 公共基础 |
-| [公共体育](材化部课程/公共体育) | 公共基础 | [健康标准测试](材化部课程/健康标准测试) | 公共基础 |
-| [思想道德与法治](材化部课程/思想道德与法治) | 公共基础 | [中国近现代史纲要](材化部课程/中国近现代史纲要) | 公共基础 |
-| [马克思主义基本原理](材化部课程/马克思主义基本原理) | 公共基础 | [习近平新时代中国特色社会主义思想概论](材化部课程/习近平新时代中国特色社会主义思想概论) | 公共基础 |
-| [改革开放史](材化部课程/改革开放史) | 公共基础 | [形势与政策](材化部课程/形势与政策) | 公共基础 |
-| [思想政治理论课实践](材化部课程/思想政治理论课实践) | 公共基础 | [大学生心理健康教育](材化部课程/大学生心理健康教育) | 公共基础 |
-| [英语高级视听](材化部课程/英语高级视听) | 公共基础 | [翻译与英语写作](材化部课程/翻译与英语写作) | 公共基础 |
-| [英语报刊选读](材化部课程/英语报刊选读) | 公共基础 | [英语高级口语](材化部课程/英语高级口语) | 公共基础 |
-| [英语影视欣赏](材化部课程/英语影视欣赏) | 公共基础 | [中国特色文化英语教学](材化部课程/中国特色文化英语教学) | 公共基础 |
-| [跨文化交际](材化部课程/跨文化交际) | 公共基础 | [结构化学（一）](材化部课程/结构化学（一）) | 专业必修 |
-| [化工基础](材化部课程/化工基础) | 专业必修 | [高分子化学（一）（双语）](材化部课程/高分子化学（一）（双语）) | 专业必修 |
-| [毕业设计](材化部课程/毕业设计) | 专业必修 | 综合实验（暂无资料） | 专业必修 |
-| [习近平总书记关于教育的重要论述研究](材化部课程/习近平总书记关于教育的重要论述研究) | 专业必修·师范 | [教育学基础教程](材化部课程/教育学基础教程) | 专业必修·师范 |
-| [教育技术与教育科研方法](材化部课程/教育技术与教育科研方法) | 专业必修·师范 | [学与教的心理学](材化部课程/学与教的心理学) | 专业必修·师范 |
-| [无机合成化学](材化部课程/无机合成化学) | 专业选修 | [中级无机化学](材化部课程/中级无机化学) | 专业选修 |
-| [现代有机合成新技术](材化部课程/现代有机合成新技术) | 专业选修 | [高等仪器分析](材化部课程/高等仪器分析) | 专业选修 |
-| [电化学及电分析](材化部课程/电化学及电分析) | 专业选修 | [化学反应工程](材化部课程/化学反应工程) | 专业选修 |
-| [材料化学](材化部课程/材料化学) | 专业选修 | [化学专业英语](材化部课程/化学专业英语) | 专业选修 |
-| [现代化学与研究方法](材化部课程/现代化学与研究方法) | 专业选修 | [量子化学基础](材化部课程/量子化学基础) | 专业选修 |
-| [绿色化学（英语强化）](材化部课程/绿色化学-英文) | 专业选修 | [文献检索](材化部课程/文献检索) | 跨专业选修 |
-| [化学品安全与人类健康](材化部课程/化学品安全与人类健康) | 跨专业选修 | [计算机在化学化工及材料中的应用](材化部课程/计算机在化学化工及材料中的应用) | 跨专业选修 |
-| [生物安全与人类健康](材化部课程/生物安全与人类健康) | 通识选修 | [生命与死亡的隧道](材化部课程/生命与死亡的隧道) | 通识选修 |
-| [化学物质中毒](材化部课程/化学物质中毒) | 通识选修 | [摄影艺术欣赏与创作](材化部课程/摄影艺术欣赏与创作) | 通识选修 |
+<div class="course-filter" id="course-filter" hidden>
+  <div class="course-filter__chips" role="group" aria-label="按课程类别筛选">
+    <button type="button" class="course-chip is-active" data-filter="all" aria-pressed="true">全部</button>
+    <button type="button" class="course-chip" data-filter="大类基础" aria-pressed="false">大类基础</button>
+    <button type="button" class="course-chip" data-filter="公共基础" aria-pressed="false">公共基础</button>
+    <button type="button" class="course-chip" data-filter="专业必修" aria-pressed="false">专业必修</button>
+    <button type="button" class="course-chip" data-filter="专业选修" aria-pressed="false">专业选修</button>
+    <button type="button" class="course-chip" data-filter="跨专业选修" aria-pressed="false">跨专业选修</button>
+    <button type="button" class="course-chip" data-filter="通识选修" aria-pressed="false">通识选修</button>
+  </div>
+  <input class="course-search" type="search" placeholder="输入课程名，如「物理化学」…" aria-label="按课程名搜索">
+  <span class="course-filter__count" aria-live="polite"></span>
+</div>
+
+<ul class="course-grid" id="course-list">
+
+<!-- 大类基础 -->
+<li class="course-card" data-category="大类基础" data-name="无机化学"><a class="course-card__link" href="材化部课程/无机化学"><span class="course-card__name">无机化学</span><span class="course-card__cat">大类基础</span></a></li>
+<li class="course-card" data-category="大类基础" data-name="无机化学实验"><a class="course-card__link" href="材化部课程/无机化学实验"><span class="course-card__name">无机化学实验</span><span class="course-card__cat">大类基础</span></a></li>
+<li class="course-card" data-category="大类基础" data-name="有机化学"><a class="course-card__link" href="材化部课程/有机化学"><span class="course-card__name">有机化学</span><span class="course-card__cat">大类基础</span></a></li>
+<li class="course-card" data-category="大类基础" data-name="有机化学实验"><a class="course-card__link" href="材化部课程/有机化学实验"><span class="course-card__name">有机化学实验</span><span class="course-card__cat">大类基础</span></a></li>
+<li class="course-card" data-category="大类基础" data-name="分析化学"><a class="course-card__link" href="材化部课程/分析化学"><span class="course-card__name">分析化学</span><span class="course-card__cat">大类基础</span></a></li>
+<li class="course-card" data-category="大类基础" data-name="分析化学实验"><a class="course-card__link" href="材化部课程/分析化学实验"><span class="course-card__name">分析化学实验</span><span class="course-card__cat">大类基础</span></a></li>
+<li class="course-card" data-category="大类基础" data-name="物理化学"><a class="course-card__link" href="材化部课程/物理化学"><span class="course-card__name">物理化学</span><span class="course-card__cat">大类基础</span></a></li>
+<li class="course-card" data-category="大类基础" data-name="物理化学实验"><a class="course-card__link" href="材化部课程/物理化学实验"><span class="course-card__name">物理化学实验</span><span class="course-card__cat">大类基础</span></a></li>
+
+<!-- 公共基础 -->
+<li class="course-card" data-category="公共基础" data-name="高等数学"><a class="course-card__link" href="材化部课程/高等数学"><span class="course-card__name">高等数学</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="普通物理"><a class="course-card__link" href="材化部课程/普通物理"><span class="course-card__name">普通物理</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="普通物理实验"><a class="course-card__link" href="材化部课程/普通物理实验"><span class="course-card__name">普通物理实验</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="大学英语"><a class="course-card__link" href="材化部课程/大学英语"><span class="course-card__name">大学英语</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="程序设计及应用（Python）"><a class="course-card__link" href="材化部课程/程序设计及应用（Python）"><span class="course-card__name">程序设计及应用（Python）</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="计算机信息技术（计算思维）"><a class="course-card__link" href="材化部课程/计算机信息技术（计算思维）"><span class="course-card__name">计算机信息技术（计算思维）</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="军事技能"><a class="course-card__link" href="材化部课程/军事技能"><span class="course-card__name">军事技能</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="军事理论"><a class="course-card__link" href="材化部课程/军事理论"><span class="course-card__name">军事理论</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="公共体育"><a class="course-card__link" href="材化部课程/公共体育"><span class="course-card__name">公共体育</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="健康标准测试"><a class="course-card__link" href="材化部课程/健康标准测试"><span class="course-card__name">健康标准测试</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="思想道德与法治"><a class="course-card__link" href="材化部课程/思想道德与法治"><span class="course-card__name">思想道德与法治</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="中国近现代史纲要"><a class="course-card__link" href="材化部课程/中国近现代史纲要"><span class="course-card__name">中国近现代史纲要</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="马克思主义基本原理"><a class="course-card__link" href="材化部课程/马克思主义基本原理"><span class="course-card__name">马克思主义基本原理</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="习近平新时代中国特色社会主义思想概论"><a class="course-card__link" href="材化部课程/习近平新时代中国特色社会主义思想概论"><span class="course-card__name">习近平新时代中国特色社会主义思想概论</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="改革开放史"><a class="course-card__link" href="材化部课程/改革开放史"><span class="course-card__name">改革开放史</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="形势与政策"><a class="course-card__link" href="材化部课程/形势与政策"><span class="course-card__name">形势与政策</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="思想政治理论课实践"><a class="course-card__link" href="材化部课程/思想政治理论课实践"><span class="course-card__name">思想政治理论课实践</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="大学生心理健康教育"><a class="course-card__link" href="材化部课程/大学生心理健康教育"><span class="course-card__name">大学生心理健康教育</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="英语高级视听"><a class="course-card__link" href="材化部课程/英语高级视听"><span class="course-card__name">英语高级视听</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="翻译与英语写作"><a class="course-card__link" href="材化部课程/翻译与英语写作"><span class="course-card__name">翻译与英语写作</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="英语报刊选读"><a class="course-card__link" href="材化部课程/英语报刊选读"><span class="course-card__name">英语报刊选读</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="英语高级口语"><a class="course-card__link" href="材化部课程/英语高级口语"><span class="course-card__name">英语高级口语</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="英语影视欣赏"><a class="course-card__link" href="材化部课程/英语影视欣赏"><span class="course-card__name">英语影视欣赏</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="中国特色文化英语教学"><a class="course-card__link" href="材化部课程/中国特色文化英语教学"><span class="course-card__name">中国特色文化英语教学</span><span class="course-card__cat">公共基础</span></a></li>
+<li class="course-card" data-category="公共基础" data-name="跨文化交际"><a class="course-card__link" href="材化部课程/跨文化交际"><span class="course-card__name">跨文化交际</span><span class="course-card__cat">公共基础</span></a></li>
+
+<!-- 专业必修 -->
+<li class="course-card" data-category="专业必修" data-name="结构化学（一）"><a class="course-card__link" href="材化部课程/结构化学（一）"><span class="course-card__name">结构化学（一）</span><span class="course-card__cat">专业必修</span></a></li>
+<li class="course-card" data-category="专业必修" data-name="化工基础"><a class="course-card__link" href="材化部课程/化工基础"><span class="course-card__name">化工基础</span><span class="course-card__cat">专业必修</span></a></li>
+<li class="course-card" data-category="专业必修" data-name="高分子化学（一）（双语）"><a class="course-card__link" href="材化部课程/高分子化学（一）（双语）"><span class="course-card__name">高分子化学（一）（双语）</span><span class="course-card__cat">专业必修</span></a></li>
+<li class="course-card" data-category="专业必修" data-name="毕业设计"><a class="course-card__link" href="材化部课程/毕业设计"><span class="course-card__name">毕业设计</span><span class="course-card__cat">专业必修</span></a></li>
+<li class="course-card course-card--empty" data-category="专业必修" data-name="综合实验"><span class="course-card__link"><span class="course-card__name">综合实验</span><span class="course-card__cat">专业必修 · 暂无资料</span></span></li>
+<li class="course-card" data-category="专业必修" data-name="习近平总书记关于教育的重要论述研究"><a class="course-card__link" href="材化部课程/习近平总书记关于教育的重要论述研究"><span class="course-card__name">习近平总书记关于教育的重要论述研究</span><span class="course-card__cat">专业必修 · 师范</span></a></li>
+<li class="course-card" data-category="专业必修" data-name="教育学基础教程"><a class="course-card__link" href="材化部课程/教育学基础教程"><span class="course-card__name">教育学基础教程</span><span class="course-card__cat">专业必修 · 师范</span></a></li>
+<li class="course-card" data-category="专业必修" data-name="教育技术与教育科研方法"><a class="course-card__link" href="材化部课程/教育技术与教育科研方法"><span class="course-card__name">教育技术与教育科研方法</span><span class="course-card__cat">专业必修 · 师范</span></a></li>
+<li class="course-card" data-category="专业必修" data-name="学与教的心理学"><a class="course-card__link" href="材化部课程/学与教的心理学"><span class="course-card__name">学与教的心理学</span><span class="course-card__cat">专业必修 · 师范</span></a></li>
+
+<!-- 专业选修 -->
+<li class="course-card" data-category="专业选修" data-name="无机合成化学"><a class="course-card__link" href="材化部课程/无机合成化学"><span class="course-card__name">无机合成化学</span><span class="course-card__cat">专业选修</span></a></li>
+<li class="course-card" data-category="专业选修" data-name="中级无机化学"><a class="course-card__link" href="材化部课程/中级无机化学"><span class="course-card__name">中级无机化学</span><span class="course-card__cat">专业选修</span></a></li>
+<li class="course-card" data-category="专业选修" data-name="现代有机合成新技术"><a class="course-card__link" href="材化部课程/现代有机合成新技术"><span class="course-card__name">现代有机合成新技术</span><span class="course-card__cat">专业选修</span></a></li>
+<li class="course-card" data-category="专业选修" data-name="高等仪器分析"><a class="course-card__link" href="材化部课程/高等仪器分析"><span class="course-card__name">高等仪器分析</span><span class="course-card__cat">专业选修</span></a></li>
+<li class="course-card" data-category="专业选修" data-name="电化学及电分析"><a class="course-card__link" href="材化部课程/电化学及电分析"><span class="course-card__name">电化学及电分析</span><span class="course-card__cat">专业选修</span></a></li>
+<li class="course-card" data-category="专业选修" data-name="化学反应工程"><a class="course-card__link" href="材化部课程/化学反应工程"><span class="course-card__name">化学反应工程</span><span class="course-card__cat">专业选修</span></a></li>
+<li class="course-card" data-category="专业选修" data-name="材料化学"><a class="course-card__link" href="材化部课程/材料化学"><span class="course-card__name">材料化学</span><span class="course-card__cat">专业选修</span></a></li>
+<li class="course-card" data-category="专业选修" data-name="化学专业英语"><a class="course-card__link" href="材化部课程/化学专业英语"><span class="course-card__name">化学专业英语</span><span class="course-card__cat">专业选修</span></a></li>
+<li class="course-card" data-category="专业选修" data-name="现代化学与研究方法"><a class="course-card__link" href="材化部课程/现代化学与研究方法"><span class="course-card__name">现代化学与研究方法</span><span class="course-card__cat">专业选修</span></a></li>
+<li class="course-card" data-category="专业选修" data-name="量子化学基础"><a class="course-card__link" href="材化部课程/量子化学基础"><span class="course-card__name">量子化学基础</span><span class="course-card__cat">专业选修</span></a></li>
+<li class="course-card" data-category="专业选修" data-name="绿色化学（英语强化）"><a class="course-card__link" href="材化部课程/绿色化学-英文"><span class="course-card__name">绿色化学（英语强化）</span><span class="course-card__cat">专业选修</span></a></li>
+
+<!-- 跨专业选修 -->
+<li class="course-card" data-category="跨专业选修" data-name="文献检索"><a class="course-card__link" href="材化部课程/文献检索"><span class="course-card__name">文献检索</span><span class="course-card__cat">跨专业选修</span></a></li>
+<li class="course-card" data-category="跨专业选修" data-name="化学品安全与人类健康"><a class="course-card__link" href="材化部课程/化学品安全与人类健康"><span class="course-card__name">化学品安全与人类健康</span><span class="course-card__cat">跨专业选修</span></a></li>
+<li class="course-card" data-category="跨专业选修" data-name="计算机在化学化工及材料中的应用"><a class="course-card__link" href="材化部课程/计算机在化学化工及材料中的应用"><span class="course-card__name">计算机在化学化工及材料中的应用</span><span class="course-card__cat">跨专业选修</span></a></li>
+
+<!-- 通识选修 -->
+<li class="course-card" data-category="通识选修" data-name="生物安全与人类健康"><a class="course-card__link" href="材化部课程/生物安全与人类健康"><span class="course-card__name">生物安全与人类健康</span><span class="course-card__cat">通识选修</span></a></li>
+<li class="course-card" data-category="通识选修" data-name="生命与死亡的隧道"><a class="course-card__link" href="材化部课程/生命与死亡的隧道"><span class="course-card__name">生命与死亡的隧道</span><span class="course-card__cat">通识选修</span></a></li>
+<li class="course-card" data-category="通识选修" data-name="化学物质中毒"><a class="course-card__link" href="材化部课程/化学物质中毒"><span class="course-card__name">化学物质中毒</span><span class="course-card__cat">通识选修</span></a></li>
+<li class="course-card" data-category="通识选修" data-name="摄影艺术欣赏与创作"><a class="course-card__link" href="材化部课程/摄影艺术欣赏与创作"><span class="course-card__name">摄影艺术欣赏与创作</span><span class="course-card__cat">通识选修</span></a></li>
+
+</ul>
+
+<div class="course-empty" id="course-filter-empty" hidden>没有匹配的课程，换个关键词或类别试试。</div>
 
 > 通识选修中 **文学与艺术类课程不少于 2 学分**。
 
@@ -188,6 +279,7 @@
 - [材化部选课](材化部资料/材化部选课)
 - [就业求职简历模板](材化部资料/就业求职简历模板)
 - [课程PPT汇报模板](材化部资料/课程PPT汇报模板)
+- [苏大标准LOGO](材化部资料/苏大标准LOGO)
 
 ---
 
@@ -287,7 +379,7 @@
 
 [***养天地正气 法古今完人***][Website_cccems]
 
-![苏州大学灰色小logo](lib/Picture/README/苏州大学灰色小logo.png)
+<img class="home-logo home-logo--small" src="lib/Picture/README/苏州大学灰色小logo.png" alt="苏州大学灰色小logo">
 
 [Website_cccems]: https://chemistry.suda.edu.cn
 [CCCEMSbasic]: 材化部学习/大一上学期/材化部基本常识.md

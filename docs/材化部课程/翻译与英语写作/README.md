@@ -27,10 +27,10 @@
 
 ## 资料下载
 
-> 以下链接跳转至 GitHub 仓库对应目录，便于直接下载。
-
-- [下载本课程全部资料（GitHub 文件夹）](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/tree/main/docs/材化部课程/翻译与英语写作)
+- [按需勾选下载本课程资料](../../下载中心.md?path=材化部课程/翻译与英语写作)
+- [在 GitHub 文件夹中浏览本课程资料（备用）](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/tree/main/docs/材化部课程/翻译与英语写作)
 
 ## 相关链接
 
+- [补充或纠正资料](../../提交指南.md)
 - 返回[苏大材化课程总览](../..#苏大材化课程)

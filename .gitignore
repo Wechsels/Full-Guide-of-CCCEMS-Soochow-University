@@ -5,9 +5,14 @@ CLAUDE.md
 
 # ── MkDocs 构建产物（由 GitHub Actions 在 CI 中生成，不入库） ──
 site/
-# 子目录首页由 CI 从 README.md 复制生成，根 index.md 同理
+# README.md 由 MkDocs 原生作为目录首页，构建时不再生成 index.md；
+# 继续忽略它们，防止本地旧流程残留的文档被误提交
 docs/index.md
 docs/**/index.md
+
+# ── Python 缓存（hooks / scripts / tests 运行时生成） ──
+__pycache__/
+*.py[cod]
 
 # ── 操作系统生成的杂项文件 ──
 .DS_Store
