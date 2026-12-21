@@ -28,4 +28,5 @@ python scripts/check_site.py --site site
 node tests/issue-triage.test.js
 ```
 
-- **权限提醒**：分支保护与必需检查需仓库管理员在 GitHub 设置中配置后才会生效，勿假设已强制启用；自动标签与自动回复不等于自动收录。
+- **合并门槛**：`main` 已开启分支保护：只能通过 PR 合并，`Check & Build` 检查必须通过（且必须由 GitHub Actions 产生），分支需先与 `main` 同步，禁止强推和删除 `main`，管理员同样受限。只有具备写权限的维护者能点合并，fork 提交者不能自行合并。首次贡献者的 PR 需要维护者在 Actions 页面点一次批准才会运行检查。紧急情况可在 Settings → Branches 临时关闭规则，事后请恢复。
+- **权限提醒**：自动标签与自动回复不等于自动收录；是否收录仍由维护者人工判断。修改 `.github/`、`scripts/`、`hooks/`、`mkdocs.yml` 的 PR 要重点看，避免检查被削弱；这些检查在合并后部署前还会再跑一遍，失败则不会发布。
