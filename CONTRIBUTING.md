@@ -4,6 +4,7 @@
 
 - 投稿 / 纠错（非技术同学首选）：到 [Issues](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/issues/new/choose) 选择对应表单填写。
 - 邮件：[heyurui@alu.suda.edu.cn](mailto:heyurui@alu.suda.edu.cn)（大文件、隐私或版权相关请走邮件）。
+- 用 AI 助手投稿（可选，免安装）：复制[投稿提示词](https://wechsels.github.io/Full-Guide-of-CCCEMS-Soochow-University/提交指南/#agent-contribute)给 AI 助手，并给出资料路径或选文件即可。
 - 进阶（Pull Request）：先读[提交指南](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/提交指南.md)，再按 PR 模板提交。
 
 命名、授权、隐私与大文件等详细规范见[提交指南](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/提交指南.md)。
@@ -17,12 +18,14 @@
 - **PR 与 main 部署**：PR 触发 `pr-check.yml`（只读权限、不拉 LFS），跑测试、`mkdocs build` 和 `check_site.py`，上传保留 3 天的 `site-preview-<PR号>` artifact，不部署网页；合并到 `main` 后由 `mkdocs.yml` 构建并部署到 GitHub Pages。
 - **预览 artifact 与下载源**：从 Actions 下载 `site-preview-*` 并解压，仅在信任来源时进入解压目录运行 `python -m http.server 8000` 测试。下载中心固定指向 `main`，PR 里的新附件在合并前不可用。
 - **定期任务**：`link-health.yml` 每周一 03:17 UTC 巡检 Markdown 外部链接，失败时自动创建/复用跟踪 Issue、恢复后关闭（请勿手动关闭）；`dependabot.yml` 每月为 github-actions 与 pip 依赖开 PR。必要时到 Actions 页对 `link-health.yml`、`pr-check.yml`、`mkdocs.yml` 手动触发 `workflow_dispatch`。
+- **Agent 索引与附件**：`agent/version.json`、`agent/catalog.json` 与各组索引由 `hooks/downloads.py` 生成，按 `HEAD` 固定；新增或替换附件需先本地 `commit` 再进行严格构建（无需先 push），仅资料变化不用改 Skill。
+- **修改 Skill**：改动 `skills/suda-cccems-guide/SKILL.md` 的行为时，同步更新其 `metadata.version`，并检查脚本、提示词是否一致，注意安全复核。
 - **本地检查**（仓库根目录，需 Git 检出）：
 
 ```bash
 pip install -r requirements.txt
 python -m unittest discover -s tests
-mkdocs build                 # 或 mkdocs serve 本地预览
+mkdocs build --strict        # 或 mkdocs serve 本地预览
 python scripts/check_courses.py
 python scripts/check_site.py --site site
 node tests/issue-triage.test.js

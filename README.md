@@ -12,6 +12,7 @@
 
 | 想做什么 | 入口 |
 | :--- | :--- |
+| 用 AI 助手（Agent Skill） | 免安装：[查资料与下载](https://wechsels.github.io/Full-Guide-of-CCCEMS-Soochow-University/下载中心/#agent-download) · [投稿](https://wechsels.github.io/Full-Guide-of-CCCEMS-Soochow-University/提交指南/#agent-contribute) · [安装与更新](https://wechsels.github.io/Full-Guide-of-CCCEMS-Soochow-University/提交指南/#agent-install) · [源码 SKILL.md](skills/suda-cccems-guide/SKILL.md) |
 | 浏览 / 查找资料 | [网页版](https://wechsels.github.io/Full-Guide-of-CCCEMS-Soochow-University/) · [GitHub 课程目录](docs/材化部课程/) |
 | 下载资料 | [下载中心](https://wechsels.github.io/Full-Guide-of-CCCEMS-Soochow-University/下载中心/) —— 按目录筛选、勾选后打包下载 |
 | 投稿 / 纠错 / 提建议 | [提交指南](docs/提交指南.md) · [提交 Issue](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/issues/new/choose) · [邮件](mailto:heyurui@alu.suda.edu.cn) |

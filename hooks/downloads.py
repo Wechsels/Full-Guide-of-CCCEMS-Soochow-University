@@ -15,11 +15,15 @@
 启用：mkdocs.yml 中加入 hooks: [hooks/downloads.py]
 """
 
+import hashlib
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 from urllib.parse import quote
+
+import yaml
 
 DEFAULT_OWNER = "Wechsels"
 DEFAULT_REPO = "Full-Guide-of-CCCEMS-Soochow-University"
@@ -217,6 +221,213 @@ def write_downloads_json(site_dir, records):
     return str(out_path)
 
 
+def _git_run(args, cwd, data=None):
+    try:
+        proc = subprocess.run(
+            ["git", *args], cwd=cwd, input=data,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+        )
+    except (FileNotFoundError, OSError) as exc:
+        return None, str(exc)
+    if proc.returncode != 0:
+        return None, proc.stderr.decode("utf-8", "replace").strip()
+    return proc.stdout, ""
+
+
+def _head_ref(repo_root):
+    ref = (_git(["rev-parse", "HEAD"], repo_root) or "").strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", ref):
+        raise RuntimeError("无法读取 40 位 Git HEAD（git rev-parse HEAD 失败）")
+    return ref
+
+
+def _read_skill_version(repo_root):
+    path = Path(repo_root) / "skills" / "suda-cccems-guide" / "SKILL.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise RuntimeError("无法读取 skill 版本（缺少 %s）" % path) from exc
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        raise RuntimeError("SKILL.md 缺少 YAML frontmatter: %s" % path)
+    end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+    if end is None:
+        raise RuntimeError("SKILL.md frontmatter 未闭合: %s" % path)
+    try:
+        meta = yaml.safe_load("\n".join(lines[1:end]))
+    except yaml.YAMLError as exc:
+        raise RuntimeError("SKILL.md frontmatter YAML 无效: %s" % exc) from exc
+    metadata = meta.get("metadata") if isinstance(meta, dict) else None
+    version = metadata.get("version") if isinstance(metadata, dict) else None
+    if not isinstance(version, str) or not re.fullmatch(
+            r"[0-9A-Za-z][0-9A-Za-z.+_-]*", version.strip()):
+        raise RuntimeError("SKILL.md 缺少有效的 metadata.version: %s" % path)
+    return version.strip()
+
+
+def _head_entries(repo_root, ref):
+    """一次读取 ref 下 docs 的 mode、blob id、size、path。"""
+    out = _git(["-c", "core.quotepath=false", "ls-tree", "-rlz", ref, "--", "docs"], repo_root)
+    if out is None:
+        raise RuntimeError("无法读取 Git ref 文件清单（git ls-tree %s 失败）" % ref)
+    entries = {}
+    for item in out.split("\x00"):
+        if not item:
+            continue
+        meta, sep, path = item.partition("\t")
+        fields = meta.split()
+        if not sep or len(fields) != 4:
+            raise RuntimeError("无法解析 git ls-tree 输出: %s" % item[:100])
+        if fields[1] != "blob":
+            continue
+        if not re.fullmatch(r"[0-9a-f]{40}", fields[2]) or not fields[3].isdigit():
+            raise RuntimeError("无法解析 git ls-tree 输出: %s" % item[:100])
+        entries[path] = (fields[0], fields[2], int(fields[3]))
+    return entries
+
+
+def _cat_blobs(repo_root, oids):
+    if not oids:
+        return {}
+    data = ("\n".join(oids) + "\n").encode("utf-8")
+    out, err = _git_run(["cat-file", "--batch"], repo_root, data)
+    if out is None:
+        raise RuntimeError("无法读取 Git 对象内容（git cat-file --batch 失败）: %s" % err)
+    blobs = {}
+    pos = 0
+    for oid in oids:
+        nl = out.find(b"\n", pos)
+        if nl < 0:
+            raise RuntimeError("无法解析 git cat-file --batch 输出: %s" % oid)
+        header = out[pos:nl].decode("utf-8", "replace").split()
+        if len(header) < 3 or header[1] != "blob":
+            raise RuntimeError("Git 对象无效或缺失: %s" % oid)
+        size = int(header[2])
+        start = nl + 1
+        end = start + size
+        if end > len(out):
+            raise RuntimeError("Git 对象内容不完整: %s" % oid)
+        blobs[header[0]] = out[start:end]
+        pos = end + 1
+    return blobs
+
+
+def _parse_lfs_pointer(content):
+    if not content.startswith(LFS_POINTER_HEADER):
+        return None
+    try:
+        text = content.decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise RuntimeError("LFS 指针不是有效 ASCII") from exc
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if not lines or lines[0] != LFS_POINTER_HEADER.decode():
+        raise RuntimeError("LFS 指针 version 行无效")
+    oids, sizes = [], []
+    for line in lines[1:]:
+        key, sep, value = line.partition(" ")
+        if not sep:
+            raise RuntimeError("LFS 指针行格式错误: %r" % line)
+        if key == "oid":
+            if not re.fullmatch(r"sha256:[0-9a-f]{64}", value):
+                raise RuntimeError("LFS 指针 oid 格式错误")
+            oids.append(value[7:])
+        elif key == "size":
+            if not re.fullmatch(r"[0-9]+", value):
+                raise RuntimeError("LFS 指针 size 格式错误")
+            sizes.append(int(value))
+        else:
+            raise RuntimeError("LFS 指针包含不支持的字段: %s" % key)
+    if len(oids) != 1 or len(sizes) != 1:
+        raise RuntimeError("LFS 指针 oid/size 必须各唯一")
+    return oids[0], sizes[0]
+
+
+def _group_path(rel_path):
+    parts = rel_path.split("/")
+    return "/".join(parts[:2]) if len(parts) >= 2 else parts[0]
+
+
+def build_agent_files(records, repo_root, ref=None, skill_version=None):
+    """返回 (payloads, head_records)；不修改入参，head_records 的 size 以 ref 实际大小为准。"""
+    repo_path = Path(repo_root)
+    ref = ref or _head_ref(repo_path)
+    if not re.fullmatch(r"[0-9a-f]{40}", ref):
+        raise RuntimeError("Agent 索引 ref 应为 40 位小写十六进制 Git HEAD: %r" % ref)
+    skill_version = skill_version or _read_skill_version(repo_path)
+    objects = _head_entries(repo_path, ref)
+    selected = []
+    for r in sorted(records, key=lambda x: x["path"]):
+        entry = objects.get("docs/" + r["path"])
+        if entry is None:
+            raise RuntimeError(
+                "Git ref %s 缺少下载文件 %s：请先本地 commit 新附件后再生成固定版本索引"
+                % (ref, r["path"]))
+        if entry[0] == "120000":
+            raise RuntimeError(
+                "Git ref %s 中 %s 为符号链接（mode 120000），不能作为 blob 发布"
+                % (ref, r["path"]))
+        selected.append((r, entry))
+    candidates = sorted({
+        blob_oid for _, (_, blob_oid, blob_size) in selected
+        if blob_size <= POINTER_MAX_BYTES
+    })
+    blobs = _cat_blobs(repo_path, candidates)
+
+    group_files = {}
+    head_records = []
+    for r, (_, blob_oid, blob_size) in selected:
+        parsed = None
+        if blob_oid in blobs:
+            try:
+                parsed = _parse_lfs_pointer(blobs[blob_oid])
+            except RuntimeError as exc:
+                raise RuntimeError("%s: %s" % (r["path"], exc)) from exc
+        if parsed:
+            lfs_sha, size = parsed
+            oid = "sha256:" + lfs_sha
+        else:
+            size = blob_size
+            oid = "git:" + blob_oid
+        head_records.append(dict(r, size=size))
+        group_files.setdefault(_group_path(r["path"]), []).append(
+            {"path": r["path"], "size": size, "oid": oid})
+
+    groups = []
+    shards = {}
+    for group_path in sorted(group_files):
+        files = group_files[group_path]
+        index = hashlib.sha256(group_path.encode("utf-8")).hexdigest()[:16] + ".json"
+        if index in shards:
+            raise RuntimeError("Agent 分组索引哈希冲突: %s" % group_path)
+        shards[index] = {"schema": 1, "ref": ref, "files": files}
+        groups.append({
+            "path": group_path, "index": index,
+            "count": len(files), "size": sum(f["size"] for f in files),
+        })
+    payloads = {
+        "version.json": {"schema": 1, "ref": ref, "skill": skill_version},
+        "catalog.json": {"schema": 1, "ref": ref, "groups": groups},
+    }
+    payloads.update(shards)
+    return payloads, head_records
+
+
+def write_agent_index(site_dir, records, repo_root, ref=None, skill_version=None):
+    """写入 site/agent/* 并返回 (agent_dir, head_records)；不修改入参 records。"""
+    payloads, head_records = build_agent_files(
+        records, repo_root, ref=ref, skill_version=skill_version)
+    agent_dir = Path(site_dir) / "agent"
+    agent_dir.mkdir(parents=True, exist_ok=True)
+    for old in agent_dir.glob("*.json"):
+        if old.name not in payloads and old.is_file():
+            old.unlink()
+    for name, payload in payloads.items():
+        text = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
+        with (agent_dir / name).open("w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    return str(agent_dir), head_records
+
+
 def _resolve_dir(config, key):
     value = Path(config[key])
     if value.is_absolute():
@@ -237,8 +448,11 @@ def on_post_build(config, **kwargs):
         repo_url = None
     owner, repo, branch = _resolve_repo(repo_url=repo_url, repo_root=repo_root)
     records = build_file_records(docs_dir, repo_root, owner=owner, repo=repo, branch=branch)
+    agent_dir, records = write_agent_index(site_dir, records, repo_root)
     out_path = write_downloads_json(site_dir, records)
     total = sum(r["size"] for r in records)
     print("[downloads] {} 个文件，共 {:.2f} MiB → {}".format(
         len(records), total / 1048576.0, out_path))
+    print("[agent] {} 个分组，{} 个文件 → {}".format(
+        len({_group_path(r["path"]) for r in records}), len(records), agent_dir))
     return config
