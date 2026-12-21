@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢投稿！先看[投稿指南](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/提交指南.md)，了解命名、授权与隐私要求。
+        感谢投稿！先看[提交指南](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/提交指南.md)，了解命名、授权与隐私要求。
 
         > 本仓库是公开的：贴进这里的附件、网盘链接与提取码，**任何人不登录也能看到**，请先脱敏。涉及隐私或版权的内容请直接发邮件 heyurui@alu.suda.edu.cn，不要贴在这里。
   - type: input
