@@ -38,3 +38,12 @@ docs/材化部课程/有机化学（二）/2025级/习题与考研指导/有机�
 *.doc  binary
 *.docx binary
 *.zip  binary
+docs/材化部课程/有机化学/有机化学下/有机下小测/有机化学（一）下第二次测验[[:space:]]2023级.pdf filter=lfs diff=lfs merge=lfs -text
+docs/材化部课程/有机化学/有机化学资料/邢其毅基础有机化学（大本）习题选答与勘误.pdf filter=lfs diff=lfs merge=lfs -text
+docs/材化部课程/有机化学（二）/2025级/试卷与测验/有机化学（二）下期中试卷（A卷）[[:space:]]2025级.pdf filter=lfs diff=lfs merge=lfs -text
+docs/材化部课程/物理化学/物理化学上/物化上期中/物理化学（二）上期中试题与笔记[[:space:]]2025年秋.pdf filter=lfs diff=lfs merge=lfs -text
+docs/材化部课程/工程力学/2024级/工程力学期中试卷及解析[[:space:]]2024级（2025年秋）.pdf filter=lfs diff=lfs merge=lfs -text
+docs/材化部书籍/自然科学类/化学专业相关/物理化学/傅献彩_物理化学_第六版上册.pdf filter=lfs diff=lfs merge=lfs -text
+docs/材化部书籍/自然科学类/化学专业相关/物理化学/傅献彩_物理化学_第六版下册.pdf filter=lfs diff=lfs merge=lfs -text
+docs/材化部书籍/自然科学类/化学专业相关/物理化学/物理化学学习辅导_南京大学_侯文华.pdf filter=lfs diff=lfs merge=lfs -text
+docs/材化部资料/学生上网指南/苏州大学学生上网指南.pdf filter=lfs diff=lfs merge=lfs -text
