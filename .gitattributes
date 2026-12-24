@@ -22,6 +22,9 @@ Atkins_ Physical _Chemistry_11th_cn.pdf filter=lfs diff=lfs merge=lfs -text
 《化学反应工程》复习题及答案.pdf filter=lfs diff=lfs merge=lfs -text
 《化学反应工程》期末考试试题及答案.pdf filter=lfs diff=lfs merge=lfs -text
 《化学反应工程》试题及答案基础部分.pdf filter=lfs diff=lfs merge=lfs -text
+docs/材化部课程/有机化学（二）/2025级/笔记/有机化学（二）上思维导图与复习笔记[[:space:]]2025级[[:space:]]张铭睿.pdf filter=lfs diff=lfs merge=lfs -text
+docs/材化部课程/有机化学（二）/2025级/笔记/有机化学（二）上合成反应笔记[[:space:]]2025级[[:space:]]张铭睿.pdf filter=lfs diff=lfs merge=lfs -text
+docs/材化部课程/有机化学（二）/2025级/习题与考研指导/有机化学学习指导及考研试题精解（第三版）姜文凤.pdf filter=lfs diff=lfs merge=lfs -text
 
 # ── 二进制资源，不做行尾转换 ──
 *.png  binary
