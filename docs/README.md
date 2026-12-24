@@ -130,6 +130,7 @@ hide:
 <li class="course-card" data-category="大类基础" data-name="分析化学"><a class="course-card__link" href="材化部课程/分析化学"><span class="course-card__name">分析化学</span><span class="course-card__cat">大类基础</span></a></li>
 <li class="course-card" data-category="大类基础" data-name="分析化学实验"><a class="course-card__link" href="材化部课程/分析化学实验"><span class="course-card__name">分析化学实验</span><span class="course-card__cat">大类基础</span></a></li>
 <li class="course-card" data-category="大类基础" data-name="物理化学"><a class="course-card__link" href="材化部课程/物理化学"><span class="course-card__name">物理化学</span><span class="course-card__cat">大类基础</span></a></li>
+<li class="course-card" data-category="大类基础" data-name="工程力学"><a class="course-card__link" href="材化部课程/工程力学"><span class="course-card__name">工程力学</span><span class="course-card__cat">大类基础</span></a></li>
 <li class="course-card" data-category="大类基础" data-name="物理化学实验"><a class="course-card__link" href="材化部课程/物理化学实验"><span class="course-card__name">物理化学实验</span><span class="course-card__cat">大类基础</span></a></li>
 
 <!-- 公共基础 -->
@@ -282,6 +283,7 @@ hide:
 - [分析化学](材化部课程/分析化学)
 - [物理化学实验](材化部课程/物理化学实验)
 - [物理化学](材化部课程/物理化学)
+- [工程力学](材化部课程/工程力学)
 
 ---
 
@@ -294,6 +296,7 @@ hide:
 - [材化部推荐入党积极分子](材化部学习/大一上学期/材化部推荐入党积极分子.md)
 - [材化部转专业](材化部资料/材化部转专业)
 - [材化部选课](材化部资料/材化部选课)
+- [学生上网指南](材化部资料/学生上网指南)
 - [就业求职简历模板](材化部资料/就业求职简历模板)
 - [课程PPT汇报模板](材化部资料/课程PPT汇报模板)
 - [苏大标准LOGO](材化部资料/苏大标准LOGO)
