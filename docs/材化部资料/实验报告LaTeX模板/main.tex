@@ -1,0 +1,129 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+% 苏州大学实验报告 | 使用 XeLaTeX 编译。在文件开头填写信息，在末尾撰写正文。
+\documentclass[UTF8,a4paper,zihao=5]{ctexart}
+\usepackage[left=81bp,textwidth=431bp,top=249bp,textheight=476bp,noheadfoot]{geometry}
+\usepackage{graphicx,amsmath,booktabs}
+\usepackage{lmodern}
+
+% ── 填写区 ── 在每行最后一对花括号内填写，留空就只显示横线。
+\newcommand{\Department}{}       % 院、系
+\newcommand{\YearMajor}{}        % 年级专业
+\newcommand{\StudentName}{}      % 姓名
+\newcommand{\StudentID}{}        % 学号
+\newcommand{\CourseName}{}       % 课程名称
+\newcommand{\Grade}{}            % 成绩
+\newcommand{\Instructor}{}       % 指导教师
+\newcommand{\LabPartners}{}      % 同组实验者
+\newcommand{\LabDate}{}          % 实验日期
+\newcommand{\ExperimentName}{}   % 实验名称
+
+% ── 版式 ── ctex 自动选择本机中文字体，TeX Live 也可使用 fontset=fandol。
+\pagestyle{empty}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\linespread{1}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\ctexset{
+  section = {
+    name = {,}, number = \arabic{section}, aftername = {.\enspace},
+    format = \normalfont\raggedright\fontsize{11bp}{20bp}\selectfont,
+    beforeskip = 8bp, afterskip = 2bp, afterindent = true
+  }
+}
+
+% 单行填写项。内容过长时仅缩小该项，保留其余栏位的位置。
+\newsavebox{\FieldBox}
+\newcommand{\FieldLine}[3][0.6bp]{%
+  \begingroup
+  \sbox{\FieldBox}{#3}%
+  \rlap{\rule[-2.5bp]{#2}{#1}}%
+  \makebox[#2][c]{%
+    \ifdim\wd\FieldBox>\dimexpr#2-3bp\relax
+      \resizebox{\dimexpr#2-3bp\relax}{!}{\usebox{\FieldBox}}%
+    \else
+      \usebox{\FieldBox}%
+    \fi}%
+  \endgroup
+}
+
+% 页面左上角为坐标原点，长度单位为 bp，向下取负值。
+\newcommand{\ReportHeader}{%
+  \normalfont\kaishu\xeCJKsetup{PunctStyle=plain}%
+  \fontsize{33.5bp}{45bp}\selectfont
+  \put(0,-105.6){\makebox[\paperwidth][c]{苏州大学实验报告}}%
+  \put(0,-111.4){\makebox[\paperwidth][c]{\rule{268bp}{1.8bp}}}%
+  \fontsize{10bp}{20bp}\selectfont
+  \put(68,-145){院、系\hspace{2bp}\FieldLine{103bp}{\Department}}%
+  \put(206,-145){年级专业\hspace{3bp}\FieldLine{62bp}{\YearMajor}}%
+  \put(314,-145){姓名\hspace{3bp}\FieldLine{37bp}{\StudentName}}%
+  \put(377,-145){学号\hspace{3bp}\FieldLine{60bp}{\StudentID}}%
+  \put(67,-166){课程名称\hspace{2bp}\FieldLine{195bp}{\CourseName}}%
+  \put(306,-166){成绩\hspace{2bp}\FieldLine{50bp}{\Grade}}%
+  \put(67,-185){指导教师\hspace{2bp}\FieldLine{66bp}{\Instructor}}%
+  \put(177,-185){同组实验者\hspace{2bp}\FieldLine{86bp}{\LabPartners}}%
+  \put(317,-185){实验日期\hspace{2bp}\FieldLine{146bp}{\LabDate}}%
+  \fontsize{15.5bp}{20bp}\selectfont
+  \put(66,-224.25){实验名称\FieldLine[0.8bp]{328bp}{%
+    \fontsize{12bp}{20bp}\selectfont\ExperimentName}}%
+}
+
+% 物理页码按 1、2、3、4……依次计算。每个奇数页都使用同一组表头信息。
+\AddToHook{shipout/background}{%
+  \begingroup
+  \setlength{\unitlength}{1bp}%
+  \linethickness{0.25bp}%
+  \ifodd\ReadonlyShipoutCounter
+    \put(65.1,-740.7){\framebox(463.2,551.3){}}%
+    \ReportHeader
+  \else
+    \put(65.1,-740.7){\framebox(463.2,671.7){}}%
+  \fi
+  \endgroup
+}
+
+% 在下一页开始排版之前切换正文区域。两种页面的正文下沿均为 725 bp。
+% 奇数页从实验名称下方开始，偶数页从外框顶部内侧开始。
+\newcommand{\SetNextBodyTop}[1]{%
+  \global\topmargin=\dimexpr#1-1in\relax
+  \global\textheight=\dimexpr725bp-#1\relax
+}
+\AddToHook{shipout/after}{%
+  \ifodd\ReadonlyShipoutCounter
+    \SetNextBodyTop{84bp}%
+  \else
+    \SetNextBodyTop{249bp}%
+  \fi
+}
+
+% 正文留空时生成正反两页供双面打印。填写正文后，页数随内容自动变化。
+\AtEndDocument{%
+  \par
+  \ifnum\ReadonlyShipoutCounter=0\relax
+    \ifdim\pagegoal=\maxdimen
+      \null\newpage\null
+    \fi
+  \fi
+}
+
+\begin{document}
+\fontsize{10.5bp}{20bp}\selectfont
+
+% ── 正文 ── 直接在下方输入段落。需要小节时，去掉相应行首的百分号。
+% 正文自动跨页，手动换页可用 \newpage。图片宽度请控制在 \linewidth 以内。
+% \section{实验目的}
+
+% \section{实验原理}
+
+% \section{实验原料及材料}
+
+% \section{实验步骤}
+
+% \section{数据处理}
+
+% \section{思考题}
+
+\end{document}
