@@ -123,6 +123,7 @@ hide:
 
 <!-- 大类基础 -->
 <li class="course-card" data-category="大类基础" data-name="无机化学"><a class="course-card__link" href="材化部课程/无机化学"><span class="course-card__name">无机化学</span><span class="course-card__cat">大类基础</span></a></li>
+<li class="course-card" data-category="大类基础" data-name="无机化学（二）"><a class="course-card__link" href="材化部课程/无机化学（二）"><span class="course-card__name">无机化学（二）</span><span class="course-card__cat">大类基础</span></a></li>
 <li class="course-card" data-category="大类基础" data-name="无机化学实验"><a class="course-card__link" href="材化部课程/无机化学实验"><span class="course-card__name">无机化学实验</span><span class="course-card__cat">大类基础</span></a></li>
 <li class="course-card" data-category="大类基础" data-name="有机化学"><a class="course-card__link" href="材化部课程/有机化学"><span class="course-card__name">有机化学</span><span class="course-card__cat">大类基础</span></a></li>
 <li class="course-card" data-category="大类基础" data-name="有机化学（二）"><a class="course-card__link" href="材化部课程/有机化学（二）"><span class="course-card__name">有机化学（二）</span><span class="course-card__cat">大类基础</span></a></li>
@@ -276,6 +277,7 @@ hide:
 
 - [无机化学实验](材化部课程/无机化学实验)
 - [无机化学](材化部课程/无机化学)
+- [无机化学（二）](材化部课程/无机化学（二）)
 - [有机化学](材化部课程/有机化学)
 - [有机化学（二）](材化部课程/有机化学（二）)
 - [分析化学实验](材化部课程/分析化学实验)
