@@ -391,6 +391,7 @@ hide:
 ## 声明
 
 - 本仓库整理来自公开网络的资料，本人非原创作者，不承担因使用这些资源产生的任何责任，侵权必删。
+- 本仓库维护者原创编写的文档内容采用 [CC BY-NC-ND 4.0](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/LICENSE)（署名-非商业性使用-禁止演绎 4.0 国际）许可协议授权；第三方资料的版权归原始权利人所有，不适用该许可。
 - 详细声明请参考 [LEGAL.md](LEGAL.md)。
 
 ---
