@@ -1,11 +1,11 @@
 /*!
  * 下载中心前端 —— 苏大材化完全指南（vanilla JS，无构建，无外部运行时依赖）
  *
- * 功能：按分类/文件夹筛选、搜索、多选（跨筛选保留）、全选当前结果、
- *       原文件单独下载、浏览器端打包 ZIP（保留中文目录结构）、批量下载。
+ * 功能：按分类/文件夹/资料类型筛选、答案过滤、排序、多选（跨筛选保留并提示隐藏选择）、
+ *       原文件单独下载（附直链与 GitHub 备用入口）、浏览器端 ZIP 打包、超 400 MiB 自动分批逐批下载。
  * 依赖：JSZip（本地 vendored，见 jszip.min.js，MIT/GPLv3 双许可）。
- * 数据：site/downloads.json，结构 {"files":[{"path","size","url","source"}]}。
- *       path 相对 docs；url 为可跨域 fetch 的绝对地址；source 为 GitHub blob 绝对地址。
+ * 数据：site/downloads.json，结构 {"files":[{"path","size","url","source","lfs","kind","year","answer","risk"}]}。
+ *       path 相对 docs；url 为可跨域 fetch 的绝对地址（LFS 为 media 地址）；source 为 GitHub blob 绝对地址。
  *
  * 页面支持 ?path=材化部课程/无机化学 目录预筛；清单固定从同站 ../downloads.json 获取。
  */
@@ -16,9 +16,12 @@
   var FETCH_TIMEOUT = 60000;            // 单次请求超时（毫秒）
   var MAX_RETRIES = 1;                  // 瞬时错误自动重试次数
   var WARN_BYTES = 150 * 1024 * 1024;   // 打包前警告阈值
-  var MAX_BYTES = 400 * 1024 * 1024;    // 打包硬上限
+  var MAX_BYTES = 400 * 1024 * 1024;    // 单批 ZIP 硬上限（400 MiB，约 419.4 MB）
+  var DIRECT_DL_BYTES = 80 * 1024 * 1024; // 超过 80 MiB 的单文件优先走浏览器原生直链，减少 Blob 内存压力
+  var MAX_FILE_BYTES_IN_ZIP_HINT = '单批 ZIP 硬上限 400 MiB（约 419 MB），超限内容会自动预分为多批';
   // 与 hooks/downloads.py 的 CATEGORY_DIRS 顺序保持一致
   var PREFERRED_CATS = ['材化部课程', '材化部学习', '材化部书籍', '材化部资料'];
+  var MATERIAL_KINDS = ['试卷真题', '复习笔记', '课件', '习题作业', '教材参考', '实验报告', '压缩/安装包', '其他'];
 
   var collator = (typeof Intl !== 'undefined' && Intl.Collator)
     ? new Intl.Collator('zh-Hans-CN', { numeric: true, sensitivity: 'base' })
@@ -39,7 +42,6 @@
   function basename(p) { var s = p.split('/'); return s[s.length - 1]; }
   function dirOf(p) { var i = p.lastIndexOf('/'); return i >= 0 ? p.slice(0, i) : ''; }
   function topSegment(p) { var i = p.indexOf('/'); return i >= 0 ? p.slice(0, i) : p; }
-  // 类别短文案：材化部课程 → 课程，便于手机端单行展示
   function shortCat(c) { return c.indexOf('材化部') === 0 ? c.slice(3) : c; }
   function extOf(p) {
     var b = basename(p); var i = b.lastIndexOf('.');
@@ -69,14 +71,83 @@
     var t; return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); };
   }
 
+  /* ── 纯函数：筛选、自动分批、单文件大小校验（可独立测试） ── */
+  function filterFiles(files, criteria) {
+    var c = criteria || {};
+    var q = (c.search || '').trim().toLowerCase();
+    var cat = c.cat || '';
+    var folder = c.folder || '';
+    var kind = c.kind || '';
+    var answerOnly = !!c.answerOnly;
+    var onlySelected = c.onlySelected || null; // Set of paths（可选）
+    var sort = c.sort || 'path';
+    var out = files.filter(function (f) {
+      if (onlySelected && !onlySelected.has(f.path)) return false;
+      if (cat && topSegment(f.path) !== cat) return false;
+      if (folder && !(f.path === folder || f.path.indexOf(folder + '/') === 0)) return false;
+      if (kind && (f.kind || '其他') !== kind) return false;
+      if (answerOnly && !f.answer) return false;
+      if (q && f.path.toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    out.sort(function (a, b) {
+      if (sort === 'size-desc') return (b.size || 0) - (a.size || 0) || collator.compare(a.path, b.path);
+      if (sort === 'size-asc') return (a.size || 0) - (b.size || 0) || collator.compare(a.path, b.path);
+      if (sort === 'year-desc') return (b.year || 0) - (a.year || 0) || collator.compare(a.path, b.path);
+      return collator.compare(a.path, b.path);
+    });
+    return out;
+  }
+
+  // 贪心按顺序装箱：普通文件先装满批次，超过上限的单文件单独排在最后（避免把后续普通文件切散）
+  function planBatches(files, maxBytes) {
+    var limit = (maxBytes && maxBytes > 0) ? maxBytes : MAX_BYTES;
+    var normalBatches = [];
+    var overBatches = [];
+    var oversized = [];
+    var cur = { files: [], size: 0 };
+    var totalSize = 0;
+    files.forEach(function (f) {
+      var s = Math.max(0, f.size || 0);
+      totalSize += s;
+      if (s > limit) {
+        oversized.push(f);
+        overBatches.push({ files: [f], size: s, oversized: true });
+        return;
+      }
+      if (cur.files.length && cur.size + s > limit) {
+        normalBatches.push(cur);
+        cur = { files: [], size: 0 };
+      }
+      cur.files.push(f);
+      cur.size += s;
+    });
+    if (cur.files.length) normalBatches.push(cur);
+    var batches = normalBatches.concat(overBatches);
+    return { batches: batches, oversized: oversized, totalSize: totalSize, totalCount: files.length };
+  }
+
+  function isLfsPointerText(head) {
+    return /git-lfs\.github\.com\/spec|^version https?:\/\/git-lfs/i.test(head || '');
+  }
+
+  // 校验已下载 Blob 大小与指针状态；不符时返回 false（由调用方抛出具体错误）
+  function blobMatchesSize(blob, expectedSize) {
+    if (!expectedSize || expectedSize <= 0) return true;
+    return !!(blob && blob.size === expectedSize);
+  }
+
   /* ── 状态 ──────────────────────────────────────────── */
   var state = {
     root: null, els: {},
     files: [], byPath: new Map(), list: [],
     selected: new Set(),
-    cat: '', folder: '', search: '',
+    cat: '', folder: '', search: '', kind: '', answerOnly: false, sort: 'path',
+    viewSelectedOnly: false,
+    expandedPaths: new Set(),
     jsonUrl: '', loaded: false, busy: false,
-    abort: null, lastFailures: [], lastBatchFiles: []
+    abort: null, lastFailures: [], lastBatchFiles: [], lastBatchMeta: null,
+    lastFocus: null, batchPlan: null
   };
 
   /* ── 安全校验：仅同源清单、仅安全协议、拒绝路径穿越 ───── */
@@ -87,7 +158,6 @@
       var u = new URL(raw);
       if (u.username || u.password) return false;
       if (u.protocol === 'https:') return true;
-      // 允许本机回环 http（仅本地预览/测试；浏览器将其视为安全上下文）
       if (u.protocol === 'http:' && LOOPBACK_HOSTS[u.hostname]) return true;
       return false;
     } catch (e) { return false; }
@@ -117,9 +187,9 @@
     return fallback;
   }
 
-  /* ── 骨架 ──────────────────────────────────────────── */
+  /* ── 骨架：筛选器、统计、选择栏、文件列表都在最前面 ────── */
   var SKELETON = '' +
-    '<div class="dc-toolbar">' +
+    '<div class="dc-toolbar" aria-label="筛选与搜索">' +
     '  <div class="dc-cats" role="group" aria-label="按分类筛选"></div>' +
     '  <div class="dc-toolbar-row">' +
     '    <div class="dc-search-wrap">' + svgSearch +
@@ -129,30 +199,53 @@
     '    <div class="dc-folder-wrap">' +
     '      <select class="dc-folder" aria-label="按文件夹筛选"></select>' +
     '    </div>' +
-    '    <button class="dc-btn dc-btn-ghost dc-btn-sm dc-reset" type="button">清除筛选</button>' +
+    '    <div class="dc-kind-wrap">' +
+    '      <select class="dc-kind" aria-label="按资料类型筛选"></select>' +
+    '    </div>' +
+    '    <label class="dc-answer-filter"><input type="checkbox" class="dc-answer-only"> 含答案/解析</label>' +
+    '    <div class="dc-sort-wrap">' +
+    '      <select class="dc-sort" aria-label="排序方式">' +
+    '        <option value="path">按路径排序</option>' +
+    '        <option value="size-desc">按大小：从大到小</option>' +
+    '        <option value="size-asc">按大小：从小到大</option>' +
+    '        <option value="year-desc">按年份：从新到旧</option>' +
+    '      </select>' +
+    '    </div>' +
+    '    <button class="dc-btn dc-btn-ghost dc-btn-sm dc-reset" type="button">清空筛选</button>' +
     '  </div>' +
-    '  <div class="dc-stats">共 <b class="dc-total-count">0</b> 个文件<span class="dc-shown"> · 显示 <b class="dc-shown-count">0</b></span></div>' +
+    '  <div class="dc-stats" aria-live="polite">' +
+    '    全部文件 <b class="dc-total-count">0</b> 个 · 当前筛选 <b class="dc-filtered-count">0</b> 个 · 已渲染 <b class="dc-rendered-count">0</b> 个' +
+    '  </div>' +
     '</div>' +
-    '<div class="dc-selection" hidden>' +
-    '  <span class="dc-sel-info">已选 <b class="dc-sel-count">0</b> 个文件 · 共 <b class="dc-sel-size">0 B</b></span>' +
-    '  <div class="dc-sel-actions">' +
-    '    <button class="dc-btn dc-btn-sm dc-sel-all" type="button">全选当前</button>' +
-    '    <button class="dc-btn dc-btn-sm dc-btn-ghost dc-sel-clear" type="button">清空</button>' +
-    '    <button class="dc-btn dc-btn-sm dc-btn-primary dc-sel-dl" type="button">打包下载 (ZIP)</button>' +
+    '<div class="dc-selection" hidden aria-label="已选文件操作">' +
+    '  <div class="dc-sel-row">' +
+    '    <span class="dc-sel-info">已选 <b class="dc-sel-count">0</b> 个文件 · 共 <b class="dc-sel-size">0 B</b></span>' +
+    '    <div class="dc-sel-actions">' +
+    '      <button class="dc-btn dc-btn-sm dc-sel-all" type="button">全选当前</button>' +
+    '      <button class="dc-btn dc-btn-sm dc-btn-ghost dc-sel-clear" type="button">清空选择</button>' +
+    '      <button class="dc-btn dc-btn-sm dc-btn-primary dc-sel-dl" type="button">打包下载 (ZIP)</button>' +
+    '    </div>' +
     '  </div>' +
+    '  <div class="dc-batch-info dc-sel-batch-info" hidden></div>' +
+    '  <div class="dc-hidden-sel" hidden>' +
+    '    <span>当前结果外还有 <b class="dc-hidden-count">0</b> 个已选文件</span>' +
+    '    <button class="dc-link-btn dc-view-hidden" type="button">查看已选</button>' +
+    '    <button class="dc-link-btn dc-clear-hidden" type="button">清空选择</button>' +
+    '  </div>' +
+    '  <div class="dc-view-sel-banner" hidden>正在仅显示已选文件 <button class="dc-link-btn dc-back-filter" type="button">返回当前筛选</button></div>' +
     '</div>' +
     '<div class="dc-list" role="group" aria-label="文件列表">' +
     '  <div class="dc-list-head">' +
-    '    <label class="dc-cb"><input type="checkbox" class="dc-check dc-check-all" aria-label="全选当前结果"><span class="dc-checkbox">' + svgCheck + '</span></label>' +
+    '    <label class="dc-cb"><input type="checkbox" class="dc-check dc-check-all" aria-label="全选当前筛选结果"><span class="dc-checkbox">' + svgCheck + '</span></label>' +
     '    <div class="dc-col-file">文件</div>' +
     '    <div class="dc-col-size">大小</div>' +
     '    <div class="dc-col-act">操作</div>' +
     '  </div>' +
-    '  <div class="dc-list-body"></div>' +
+    '  <div class="dc-list-body" role="list"></div>' +
     '</div>' +
     '<div class="dc-status dc-status-loading"><div class="dc-spinner"></div><span>正在加载文件列表…</span></div>' +
     '<div class="dc-status dc-status-error" hidden></div>' +
-    '<div class="dc-status dc-status-empty" hidden>没有符合条件的文件</div>' +
+    '<div class="dc-status dc-status-empty" hidden>没有符合条件的文件，试试「清空筛选」。</div>' +
     '<div class="dc-more-wrap" hidden><button class="dc-btn dc-more" type="button">加载更多</button></div>' +
     '<div class="dc-overlay dc-progress-modal" hidden>' +
     '  <div class="dc-dialog" role="dialog" aria-modal="true" aria-labelledby="dc-prog-title">' +
@@ -164,27 +257,39 @@
     '      <div class="dc-progress"><div class="dc-progress-bar dc-prog-current"></div></div>' +
     '      <p class="dc-note dc-prog-warn" hidden>总大小较大，生成 ZIP 可能耗时并占用较多内存，建议按文件夹分批下载。</p>' +
     '    </div>' +
-    '    <div class="dc-dlg-foot"><span class="dc-dlg-hint dc-prog-hint"></span><button class="dc-btn dc-prog-cancel" type="button">取消</button></div>' +
+    '    <div class="dc-dlg-foot"><span class="dc-dlg-hint dc-prog-hint" aria-live="polite"></span><button class="dc-btn dc-prog-cancel" type="button">取消</button></div>' +
     '  </div>' +
     '</div>' +
     '<div class="dc-overlay dc-fail-modal" hidden>' +
     '  <div class="dc-dialog" role="dialog" aria-modal="true" aria-labelledby="dc-fail-title">' +
-    '    <div class="dc-dlg-head"><h3 id="dc-fail-title">部分文件下载失败</h3><button class="dc-dlg-close dc-fail-close" type="button" aria-label="关闭">✕</button></div>' +
+    '    <div class="dc-dlg-head"><h3 id="dc-fail-title">部分文件下载失败</h3><button class="dc-dlg-close dc-fail-close" type="button" aria-label="关闭弹窗">✕</button></div>' +
     '    <div class="dc-dlg-body">' +
-    '      <p class="dc-note dc-note--danger">本次未生成 ZIP。可重试原批次全部文件，或单独重试 / 前往 GitHub 下载。</p>' +
+    '      <p class="dc-note dc-note--danger dc-fail-summary">本次未生成 ZIP。</p>' +
+    '      <div class="dc-fail-detail" hidden></div>' +
     '      <ul class="dc-fail-list"></ul>' +
+    '      <p class="dc-note dc-fail-gh-wrap"><a class="dc-fail-gh-folder" href="https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/tree/main/docs" target="_blank" rel="noopener noreferrer">在 GitHub 文件夹中浏览/下载（备用入口）↗</a></p>' +
     '    </div>' +
-    '    <div class="dc-dlg-foot"><button class="dc-btn dc-fail-retry-all" type="button">重试完整批次</button><button class="dc-btn dc-btn-ghost dc-fail-close2" type="button">关闭</button></div>' +
+    '    <div class="dc-dlg-foot"><button class="dc-btn dc-btn-primary dc-fail-retry-all" type="button">重试完整批次</button><button class="dc-btn dc-btn-ghost dc-fail-close2" type="button">关闭</button></div>' +
     '  </div>' +
     '</div>' +
-    '<div class="dc-toast" role="status"></div>';
+    '<div class="dc-overlay dc-batch-modal" hidden>' +
+    '  <div class="dc-dialog dc-batch-dialog" role="dialog" aria-modal="true" aria-labelledby="dc-batch-title">' +
+    '    <div class="dc-dlg-head"><h3 id="dc-batch-title">分批下载计划</h3><button class="dc-dlg-close dc-batch-close" type="button" aria-label="关闭弹窗">✕</button></div>' +
+    '    <div class="dc-dlg-body">' +
+    '      <p class="dc-note dc-batch-note"></p>' +
+    '      <ul class="dc-batch-list"></ul>' +
+    '    </div>' +
+    '    <div class="dc-dlg-foot"><span class="dc-dlg-hint">每批单独生成 ZIP，不合并超出上限</span><button class="dc-btn dc-btn-ghost dc-batch-close2" type="button">完成</button></div>' +
+    '  </div>' +
+    '</div>' +
+    '<div class="dc-toast" role="status" aria-live="polite"></div>';
 
   /* ── 下载核心 ──────────────────────────────────────── */
   function toMediaUrl(url) {
     try {
       var u = new URL(url);
       if (u.hostname === 'raw.githubusercontent.com') {
-        var parts = u.pathname.split('/').filter(Boolean); // [owner, repo, ref, ...]
+        var parts = u.pathname.split('/').filter(Boolean);
         if (parts.length >= 3) {
           u.hostname = 'media.githubusercontent.com';
           u.pathname = '/media/' + parts.join('/');
@@ -234,10 +339,9 @@
   }
 
   function fetchBlobWithProgress(url, signal, onProgress) {
-    var attempt = 0; var lastErr;
+    var attempt = 0;
     return (function next() {
       return doFetch(url, signal, onProgress).catch(function (e) {
-        lastErr = e;
         var transient = e.code === 'network' || e.code === 'timeout' || (e.code === 'http' && e.status >= 500);
         attempt++;
         if (transient && attempt <= MAX_RETRIES && !(signal && signal.aborted)) {
@@ -249,47 +353,76 @@
   }
 
   function isLfsPointer(blob) {
-    return blob.slice(0, 512).text().then(function (head) {
-      return /git-lfs\.github\.com\/spec|^version https?:\/\/git-lfs/i.test(head);
-    }).catch(function () { return false; });
+    if (!blob || (blob.size > 2048)) return Promise.resolve(false);
+    return blob.slice(0, 512).text().then(isLfsPointerText).catch(function () { return false; });
+  }
+
+  function withFileMeta(err, file, via) {
+    err = err || new Error('unknown');
+    if (!err.code) err.code = 'network';
+    err.file = file;
+    err.via = via || err.via || 'url';
+    if (file && file.source) err.source = file.source;
+    if (file && file.url) err.url = file.url;
+    if (file && file.lfs && err.code !== 'abort') err.isLfs = true;
+    return err;
+  }
+
+  // 校验单个 Blob：大小匹配 + 不是 LFS 指针；不符抛错（绝不放进 ZIP）
+  function verifyBlob(blob, file, signal, onProgress) {
+    return isLfsPointer(blob).then(function (lfs) {
+      if (lfs) {
+        var media = toMediaUrl(file.url);
+        if (!media) {
+          var e0 = new Error('lfs'); e0.code = 'lfs'; throw withFileMeta(e0, file, 'media');
+        }
+        return fetchBlobWithProgress(media, signal, onProgress).then(function (b2) {
+          return isLfsPointer(b2).then(function (stillLfs) {
+            if (stillLfs || !blobMatchesSize(b2, file.size)) {
+              var se = new Error('size');
+              se.code = (stillLfs ? 'lfs' : 'size');
+              se.expected = file.size; se.got = b2 ? b2.size : 0;
+              throw withFileMeta(se, file, 'media');
+            }
+            return { blob: b2, via: 'media', lfs: true };
+          });
+        }).catch(function (err) {
+          throw withFileMeta(err, file, 'media');
+        });
+      }
+      if (!blobMatchesSize(blob, file.size)) {
+        var e = new Error('size'); e.code = 'size';
+        e.expected = file.size; e.got = blob ? blob.size : 0;
+        throw withFileMeta(e, file, 'url');
+      }
+      return { blob: blob, via: 'url', lfs: !!file.lfs };
+    });
   }
 
   // 获取并校验单个文件，返回 { blob }；失败抛出带 code 的错误。
   function acquireFile(file, signal, onProgress) {
     return fetchBlobWithProgress(file.url, signal, onProgress).then(function (blob) {
-      return isLfsPointer(blob).then(function (lfs) {
-        if (lfs) {
-          var media = toMediaUrl(file.url);
-          if (media) {
-            return fetchBlobWithProgress(media, signal, onProgress).then(function (b2) {
-              return { blob: b2, via: 'media', lfs: true };
-            }).catch(function () {
-              var e = new Error('lfs'); e.code = 'lfs'; e.source = file.source; e.url = file.url; throw e;
-            });
-          }
-          var e2 = new Error('lfs'); e2.code = 'lfs'; e2.source = file.source; e2.url = file.url; throw e2;
-        }
-        if (file.size && file.size > 0 && blob.size !== file.size) {
-          var se = new Error('size'); se.code = 'size'; se.expected = file.size; se.got = blob.size; se.source = file.source; se.url = file.url; throw se;
-        }
-        if (blob.size === 0 && file.size && file.size > 0) {
-          var z = new Error('size'); z.code = 'size'; z.expected = file.size; z.got = 0; z.source = file.source; z.url = file.url; throw z;
-        }
-        return { blob: blob, via: 'url', lfs: false };
-      });
+      return verifyBlob(blob, file, signal, onProgress);
+    }).catch(function (err) {
+      throw withFileMeta(err, file, err && err.via);
     });
   }
 
   function errText(e) {
-    switch (e.code) {
-      case 'lfs': return 'Git LFS 指针文件（需前往 GitHub 下载）';
-      case 'size': return '文件大小不符（期望 ' + fmtBytes(e.expected) + '，实际 ' + fmtBytes(e.got) + '）';
-      case 'http': return 'HTTP 状态码 ' + (e.status || '?');
-      case 'network': return '网络错误，请检查网络后重试';
-      case 'timeout': return '请求超时';
-      case 'abort': return '已取消';
-      default: return e.message || '未知错误';
+    var base;
+    switch (e && e.code) {
+      case 'lfs': base = 'Git LFS 文件读取异常（可能仍为指针文件），请改用直链或 GitHub 下载'; break;
+      case 'size': base = '文件大小不符（期望 ' + fmtBytes(e.expected) + '，实际 ' + fmtBytes(e.got) + '）'; break;
+      case 'http': base = 'HTTP 状态码 ' + (e.status || '?'); break;
+      case 'network': base = '网络错误或跨域请求被拒绝'; break;
+      case 'timeout': base = '请求超时'; break;
+      case 'abort': base = '已取消'; break;
+      default: base = (e && e.message) ? e.message : '未知错误';
     }
+    if (e && e.isLfs && e.code !== 'lfs' && e.code !== 'abort') {
+      return 'Git LFS 大文件下载失败（' + base + '）';
+    }
+    return base;
   }
 
   function openInNewTab(url) {
@@ -299,12 +432,21 @@
     document.body.appendChild(a); a.click(); a.remove();
   }
 
+  function triggerUrlDownload(url, name) {
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name || '';
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
   function saveBlob(blob, name) {
     var a = document.createElement('a');
     var url = URL.createObjectURL(blob);
     a.href = url; a.download = name; a.rel = 'noopener';
     document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 15000);
   }
 
   /* ── 渲染 ──────────────────────────────────────────── */
@@ -312,29 +454,44 @@
     var on = state.selected.has(f.path);
     var ico = iconFor(extOf(f.path));
     var name = basename(f.path), dir = dirOf(f.path);
+    var expanded = state.expandedPaths.has(f.path);
+    var riskHtml = '';
+    if (f.risk === 'exe' || extOf(f.path) === 'exe') {
+      riskHtml = '<span class="dc-risk-tag" title="可执行程序：来源未逐一核验，运行前请自行杀毒">可执行文件</span>';
+    } else if (f.risk === 'archive') {
+      riskHtml = '<span class="dc-archive-tag">压缩包</span>';
+    }
+    var dupHtml = '';
+    if (f.duplicateOf) {
+      dupHtml = '<span class="dc-dup-tag" title="与以下路径内容完全相同（同一对象哈希）：' + esc(f.duplicateOf) + '">有相同副本</span>';
+    }
+    var ghLabel = '在 GitHub 查看或下载：' + name;
+    var dlLabel = '下载：' + name;
     return '<div class="dc-row' + (on ? ' is-selected' : '') + '" data-path="' + esc(f.path) + '" role="listitem">' +
-      '<label class="dc-cb"><input type="checkbox" class="dc-check" data-path="' + esc(f.path) + '"' + (on ? ' checked' : '') + ' aria-label="选择 ' + esc(name) + '"><span class="dc-checkbox">' + svgCheck + '</span></label>' +
-      '<span class="dc-ico ' + ico.cls + '">' + ico.label + '</span>' +
-      '<div class="dc-file-info"><span class="dc-name" title="' + esc(f.path) + '">' + esc(name) + '</span>' +
-      '<span class="dc-sub"><span class="dc-path" title="' + esc(dir) + '">' + esc(dir) + '</span>' +
+      '<label class="dc-cb"><input type="checkbox" class="dc-check" data-path="' + esc(f.path) + '"' + (on ? ' checked' : '') + ' aria-label="选择：' + esc(name) + '"><span class="dc-checkbox">' + svgCheck + '</span></label>' +
+      '<span class="dc-ico ' + ico.cls + '" aria-hidden="true">' + ico.label + '</span>' +
+      '<div class="dc-file-info"><span class="dc-name" title="' + esc(f.path) + '">' + esc(name) + '</span>' + riskHtml + dupHtml +
+      '<span class="dc-sub"><button type="button" class="dc-path' + (expanded ? ' is-expanded' : '') + '" data-path-toggle="' + esc(f.path) + '" aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-label="所在目录（点击' + (expanded ? '收起' : '展开') + '完整路径）：' + esc(dir) + '" title="' + esc(dir) + '">' + esc(dir) + '</button>' +
       '<span class="dc-size-m">' + fmtBytes(f.size) + '</span></span></div>' +
       '<span class="dc-size">' + fmtBytes(f.size) + '</span>' +
       '<div class="dc-actions">' +
-      '<button class="dc-btn dc-btn-sm dc-dl" type="button">下载</button>' +
-      (f.source ? '<a class="dc-gh" href="' + esc(f.source) + '" target="_blank" rel="noopener noreferrer" title="在 GitHub 查看/下载">' + svgGithub + '</a>' : '') +
+      '<button class="dc-btn dc-btn-sm dc-dl" type="button" aria-label="' + esc(dlLabel) + '" title="' + esc(dlLabel) + '">下载</button>' +
+      '<a class="dc-direct" href="' + esc(f.url) + '" download="' + esc(name) + '" target="_blank" rel="noopener noreferrer" aria-label="直接下载原文件（不经页面打包）：' + esc(name) + '" title="原文件直链下载（浏览器原生下载，减少内存占用）：' + esc(name) + '">直链</a>' +
+      (f.source ? '<a class="dc-gh" href="' + esc(f.source) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(ghLabel) + '" title="' + esc(ghLabel) + '">' + svgGithub + '<span class="dc-sr-only">' + esc(ghLabel) + '</span></a>' : '') +
       '</div>' +
       '</div>';
   }
 
   function computeList() {
-    var q = state.search.trim().toLowerCase();
-    state.list = state.files.filter(function (f) {
-      if (state.cat && topSegment(f.path) !== state.cat) return false;
-      if (state.folder && !(f.path === state.folder || f.path.indexOf(state.folder + '/') === 0)) return false;
-      if (q && f.path.toLowerCase().indexOf(q) === -1) return false;
-      return true;
+    state.list = filterFiles(state.files, {
+      cat: state.viewSelectedOnly ? '' : state.cat,
+      folder: state.viewSelectedOnly ? '' : state.folder,
+      kind: state.viewSelectedOnly ? '' : state.kind,
+      answerOnly: state.viewSelectedOnly ? false : state.answerOnly,
+      search: state.viewSelectedOnly ? '' : state.search,
+      sort: state.sort,
+      onlySelected: state.viewSelectedOnly ? state.selected : null
     });
-    state.list.sort(function (a, b) { return collator.compare(a.path, b.path); });
   }
 
   function renderMore() {
@@ -353,16 +510,40 @@
     renderMore();
     updateSelectAll();
     updateEmptyState();
+    updateHiddenSelectionUI();
   }
 
   function updateMoreVisibility() { state.els.moreWrap.hidden = state.els.listBody.children.length >= state.list.length; }
   function updateStats() {
     state.els.totalCount.textContent = state.files.length;
-    state.els.shownCount.textContent = state.els.listBody.children.length + ' / ' + state.list.length;
+    state.els.filteredCount.textContent = state.list.length;
+    state.els.renderedCount.textContent = state.els.listBody.children.length;
   }
   function updateEmptyState() { state.els.statusEmpty.hidden = state.list.length !== 0; }
 
   /* ── 选择 ──────────────────────────────────────────── */
+  function hiddenSelectionCount() {
+    var n = 0;
+    state.selected.forEach(function (p) {
+      var inView = false;
+      for (var i = 0; i < state.list.length; i++) {
+        if (state.list[i].path === p) { inView = true; break; }
+      }
+      if (!inView) n++;
+    });
+    return n;
+  }
+
+  function updateHiddenSelectionUI() {
+    if (!state.els.hiddenSel) return;
+    var hidden = hiddenSelectionCount();
+    var filtersActive = !!(state.cat || state.folder || state.search || state.kind || state.answerOnly);
+    state.els.hiddenSel.hidden = !(hidden > 0 && filtersActive && !state.viewSelectedOnly);
+    state.els.hiddenCount.textContent = hidden;
+    state.els.viewSelBanner.hidden = !state.viewSelectedOnly;
+    state.els.viewHidden.textContent = '查看这 ' + hidden + ' 个';
+  }
+
   function refreshSelectionUI() {
     var n = state.selected.size, size = 0, unknown = 0;
     state.selected.forEach(function (p) {
@@ -372,16 +553,37 @@
     state.els.selCount.textContent = n;
     state.els.selSize.textContent = fmtBytes(size) + (unknown ? ' + ' + unknown + ' 个未知' : '');
     state.els.selection.hidden = n === 0;
-    syncBarSpacer();
+    if (n === 0 && state.viewSelectedOnly) {
+      state.viewSelectedOnly = false;
+      render();
+    }
+    updateBatchHint();
     updateSelectAll();
     syncVisibleRows();
+    updateHiddenSelectionUI();
   }
-  // 固定底栏不遮挡列表最后一行：按底栏实际高度给容器留出底部空间
-  function syncBarSpacer() {
-    var sel = state.els.selection;
-    var h = sel.hidden ? 0 : sel.offsetHeight;
-    state.root.style.paddingBottom = h ? (h + 16) + 'px' : '';
+
+  function updateBatchHint() {
+    var el = state.els.batchInfo;
+    if (!el) return;
+    var files = selectedFiles();
+    if (!files.length) { el.hidden = true; return; }
+    var total = totalSize(files);
+    if (total <= MAX_BYTES) {
+      el.hidden = false;
+      el.textContent = '未超上限：可一次打包（预计 ' + fmtBytes(total) + '）。若文件较大或内存紧张，可在弹窗后选择分批。';
+      el.classList.remove('dc-batch-info--warn');
+    } else {
+      var plan = planBatches(files, MAX_BYTES);
+      var planParts = plan.batches.map(function (b, i) {
+        return '第 ' + (i + 1) + ' 批 ' + fmtBytes(b.size) + (b.oversized ? '（单文件超限）' : '');
+      });
+      el.hidden = false;
+      el.textContent = '已预分为 ' + plan.batches.length + ' 批：' + planParts.join('、') + '。点击「打包下载」可逐批保存。';
+      el.classList.add('dc-batch-info--warn');
+    }
   }
+
   function syncVisibleRows() {
     var rows = state.els.listBody.querySelectorAll('.dc-row');
     for (var i = 0; i < rows.length; i++) {
@@ -415,19 +617,56 @@
 
   /* ── 单文件下载 ────────────────────────────────────── */
   function downloadSingle(file, btn) {
+    if (state.busy) return;
+    var label = '下载：' + basename(file.path);
     if (btn) { btn.disabled = true; btn.textContent = '下载中…'; }
+    // 大文件直接交给浏览器原生下载，避免在页面内存中拼 Blob
+    if ((file.size || 0) > DIRECT_DL_BYTES) {
+      triggerUrlDownload(file.url, basename(file.path));
+      toast('文件较大（' + fmtBytes(file.size) + '），已交由浏览器直接下载原文件：' + basename(file.path));
+      if (btn) { btn.disabled = false; btn.textContent = '下载'; }
+      return;
+    }
     acquireFile(file, null).then(function (r) {
       saveBlob(r.blob, basename(file.path));
       toast('开始下载：' + basename(file.path));
     }).catch(function (e) {
-      if (e.code === 'abort') return;
-      toast('下载失败：' + errText(e) + '。可点行尾 GitHub 图标前往源文件。');
+      if (e && e.code === 'abort') return;
+      showSingleFailureModal(file, e);
     }).then(function () {
-      if (btn) { btn.disabled = false; btn.textContent = '下载'; }
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '下载';
+        btn.setAttribute('aria-label', label);
+      }
+    }, function () {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '下载';
+        btn.setAttribute('aria-label', label);
+      }
     });
   }
 
-  /* ── 批量打包 ──────────────────────────────────────── */
+  function singleFileItem(file, err) {
+    return { file: file, err: err || new Error('download failed') };
+  }
+
+  function showSingleFailureModal(file, err) {
+    showFailureDialog({
+      title: '文件下载失败：' + basename(file.path),
+      summary: '失败原因：' + errText(err) + '。可点击「重试下载」重新尝试，或直接下载原文件 / 前往 GitHub 获取。',
+      failures: [singleFileItem(file, err)],
+      batchFiles: [file],
+      batchMeta: null,
+      retryAllText: '重试下载此文件',
+      showRetryAll: true,
+      detailHtml: '',
+      showGhFolder: false
+    });
+  }
+
+  /* ── 批量打包与分批计划 ────────────────────────────── */
   function selectedFiles() {
     var arr = [];
     state.selected.forEach(function (p) { var f = state.byPath.get(p); if (f) arr.push(f); });
@@ -443,82 +682,230 @@
     var first = dirs[0], acc = [];
     for (var i = 0; i < first.length; i++) {
       var seg = first[i], same = true;
-      for (var j = 1; j < dirs.length; j++) if (dirs[j][i] !== seg) { same = false; break; }
-      if (same) acc.push(seg); else break;
+      for (var j = 1; j < dirs.length; j++) { if (dirs[j][i] !== seg) { same = false; break; } }
+      if (!same) break;
+      acc.push(seg);
     }
     return acc.join('/');
   }
   function zipNameFor(files) {
-    var dir = commonDir(files);
-    if (dir) return basename(dir) + '.zip';
-    var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
-    return '苏大材化下载_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '.zip';
+    var d = commonDir(files);
+    var base = d ? d.split('/').pop() : '材化资料';
+    if (files.length === 1) return basename(files[0].path) + '.zip';
+    return base + '_' + files.length + '个文件.zip';
+  }
+  function batchZipName(files, index, totalBatches) {
+    var base = zipNameFor(files).replace(/\.zip$/i, '');
+    return totalBatches > 1 ? (base + '_第' + (index + 1) + '批_共' + totalBatches + '批.zip') : (base + '.zip');
   }
 
   function onBatch() {
+    if (state.busy) return;
     var files = selectedFiles();
-    if (!files.length) { toast('请先勾选要下载的文件'); return; }
-    var total = totalSize(files);
-    if (total > MAX_BYTES) { showBlockModal(files, total); return; }
-    startBatch(files, total);
+    if (!files.length) return;
+    var plan = planBatches(files, MAX_BYTES);
+    if (plan.batches.length === 1 && !plan.batches[0].oversized) {
+      startBatch(plan.batches[0].files, plan.batches[0].size, { index: 0, total: 1, files: files });
+      return;
+    }
+    showBatchPlanModal(plan);
   }
 
-  function showBlockModal(files, total) {
+  function showBatchPlanModal(plan) {
+    state.batchPlan = plan;
+    var doneMap = state.batchDoneMap || (state.batchDoneMap = new Map());
+    state.els.batchNote.textContent = '已选 ' + plan.totalCount + ' 个文件，共 ' + fmtBytes(plan.totalSize) +
+      '，超过单批上限 ' + fmtBytes(MAX_BYTES) + '（约 419 MB），已自动切分为 ' + plan.batches.length +
+      ' 批。请逐批点击「下载 ZIP」，每个批次大小独立受控。';
+    renderBatchList();
+    openDialog(state.els.batchModal, state.els.batchClose);
+  }
+
+  function renderBatchList() {
+    var plan = state.batchPlan;
+    if (!plan) return;
+    var doneMap = state.batchDoneMap || new Map();
+    var html = '';
+    plan.batches.forEach(function (b, i) {
+      var key = batchZipName(b.files, i, plan.batches.length);
+      var done = doneMap.get(key);
+      var oversizeTip = b.oversized ? '（此单个文件已超过 400 MiB，建议用行内「直链」或 GitHub 单独下载，浏览器仍可能因内存不足失败）' : '';
+      html += '<li class="dc-batch-item">' +
+        '<div class="dc-batch-item-info"><div class="dc-batch-item-title">第 ' + (i + 1) + ' / ' + plan.batches.length +
+        ' 批 · ' + b.files.length + ' 个文件 · ' + fmtBytes(b.size) + '</div>' +
+        '<div class="dc-batch-item-sub">' + esc(commonDir(b.files) || b.files[0].path) + ' ' + oversizeTip + '</div></div>' +
+        '<button class="dc-btn dc-btn-sm dc-btn-primary dc-batch-run" type="button" data-batch-idx="' + i + '"' +
+        (state.busy ? ' disabled' : '') + '>' + (done ? '✓ 已下载，再次下载' : '下载第 ' + (i + 1) + ' 批 ZIP') + '</button>' +
+        '</li>';
+    });
+    state.els.batchList.innerHTML = html;
+  }
+
+  function showFailureDialog(opts) {
+    state.lastFailures = opts.failures || [];
+    state.lastBatchFiles = (opts.batchFiles || []).slice();
+    state.lastBatchMeta = opts.batchMeta || null;
     var list = state.els.failList;
     list.innerHTML = '';
-    var li = document.createElement('li');
-    li.className = 'dc-fail-item';
-    li.innerHTML = '<div class="dc-fail-name">已选 ' + files.length + ' 个文件，共 ' + fmtBytes(total) + '</div>' +
-      '<div class="dc-fail-reason">超过单次打包上限 ' + fmtBytes(MAX_BYTES) + '，未开始下载。</div>';
-    list.appendChild(li);
-    state.els.failTitle.textContent = '选择超过大小上限';
-    state.els.failNote.textContent = '请缩小范围分批选择并打包（例如按文件夹或分类分批），每批不超过 ' + fmtBytes(MAX_BYTES) +
-      '；也可改用每个文件行尾的「下载」按钮单独下载。';
-    state.els.failNote.hidden = false;
-    state.els.failRetryAll.hidden = true;
-    state.lastFailures = [];
-    state.lastBatchFiles = [];
-    showOverlay(state.els.failModal);
+    state.lastFailures.forEach(function (item, idx) {
+      var li = document.createElement('li');
+      li.className = 'dc-fail-item';
+      li.innerHTML = '<div class="dc-fail-name">' + esc(item.file.path) + '</div>' +
+        '<div class="dc-fail-reason">' + esc(errText(item.err)) + '</div>' +
+        '<div class="dc-fail-actions">' +
+        '<button class="dc-btn dc-btn-sm dc-fail-retry" type="button" data-idx="' + idx + '">单独重试</button>' +
+        '<a class="dc-btn dc-btn-sm dc-btn-ghost dc-fail-direct" href="' + esc(item.file.url) + '" download="' + esc(basename(item.file.path)) + '" target="_blank" rel="noopener noreferrer">下载原文件直链</a>' +
+        (item.file.source ? '<a class="dc-btn dc-btn-sm dc-btn-ghost dc-fail-gh-link" href="' + esc(item.file.source) + '" target="_blank" rel="noopener noreferrer">前往 GitHub</a>' : '') +
+        '</div>';
+      list.appendChild(li);
+    });
+    state.els.failTitle.textContent = opts.title;
+    state.els.failSummary.textContent = opts.summary;
+    state.els.failSummary.hidden = !opts.summary;
+    state.els.failDetail.hidden = !opts.detailHtml;
+    state.els.failDetail.innerHTML = opts.detailHtml || '';
+    state.els.failRetryAll.textContent = opts.retryAllText || ('重试完整批次（' + state.lastBatchFiles.length + ' 个文件）');
+    state.els.failRetryAll.hidden = opts.showRetryAll === false;
+    state.els.failGhWrap.hidden = opts.showGhFolder === false;
+    openDialog(state.els.failModal, state.els.failClose2);
   }
 
-  function startBatch(files, total) {
-    if (state.busy) return;
-    if (!(total <= MAX_BYTES)) { showBlockModal(files, total); return; }
-    if (typeof JSZip === 'undefined') { toast('打包组件（JSZip）加载失败，请改用单个下载或刷新页面'); return; }
+  function buildFileLinksHtml(files) {
+    var html = '<div class="dc-fail-file-links">';
+    files.slice(0, 200).forEach(function (f) {
+      html += '<div class="dc-fail-link-row"><span>' + esc(basename(f.path)) + '</span> ' +
+        '<a href="' + esc(f.url) + '" download="' + esc(basename(f.path)) + '" target="_blank" rel="noopener noreferrer">原文件直链</a> · ' +
+        (f.source ? '<a href="' + esc(f.source) + '" target="_blank" rel="noopener noreferrer">GitHub</a>' : '') + '</div>';
+    });
+    if (files.length > 200) html += '<div>（其余 ' + (files.length - 200) + ' 个文件请通过「重试完整批次」获取）</div>';
+    html += '</div>';
+    return html;
+  }
+
+  function showFailuresModal(failures, originalFiles, batchMeta) {
+    showFailureDialog({
+      title: failures.length + ' 个文件下载失败',
+      summary: '本次未生成 ZIP。点「重试完整批次」将重新下载原批次全部 ' + originalFiles.length +
+        ' 个文件，确保 ZIP 完整；也可单独重试某个文件、点「下载原文件直链」或「前往 GitHub」。',
+      failures: failures,
+      batchFiles: originalFiles,
+      batchMeta: batchMeta,
+      showRetryAll: true,
+      detailHtml: '',
+      showGhFolder: true
+    });
+  }
+
+  function showZipGenerateFailure(err, originalFiles, batchMeta) {
+    var reason = (err && err.message) ? err.message : String(err || '未知异常');
+    showFailureDialog({
+      title: 'ZIP 生成失败',
+      summary: '文件已下载完成，但生成 ZIP 时出错（可能因浏览器可用内存不足）：' + reason +
+        '。本次未保存 ZIP；可降低每批文件数后重试，或逐个点「原文件直链」下载。',
+      failures: [],
+      batchFiles: originalFiles,
+      batchMeta: batchMeta,
+      retryAllText: '重试打包此批次',
+      showRetryAll: true,
+      detailHtml: buildFileLinksHtml(originalFiles),
+      showGhFolder: true
+    });
+  }
+
+  function showActualSizeExceeded(actualBytes, originalFiles, batchMeta) {
+    var e = new Error('实际大小超过单批上限');
+    showFailureDialog({
+      title: '文件实际大小超过 400 MiB 上限',
+      summary: '下载后发现实际内容共 ' + fmtBytes(actualBytes) + '，超过单批硬上限 ' + fmtBytes(MAX_BYTES) +
+        '（部分文件大小信息不完整）。本次未生成 ZIP，请减少每批文件数后重试，或使用下方直链分批下载。',
+      failures: [],
+      batchFiles: originalFiles,
+      batchMeta: batchMeta,
+      retryAllText: '分更小批次重试（去掉后 1/4 文件）',
+      showRetryAll: true,
+      detailHtml: buildFileLinksHtml(originalFiles),
+      showGhFolder: true
+    });
+    state._reduceQuarterOnRetry = true;
+    return e;
+  }
+
+  function resetBatchRuntime() {
+    state.busy = false;
+    state.abort = null;
+    closeProgress();
+    if (state.els.selDl) state.els.selDl.disabled = false;
+    if (state.els.progCancel) state.els.progCancel.disabled = false;
+    renderBatchList();
+  }
+
+  function startBatch(files, total, batchMeta) {
+    if (state.busy) return Promise.resolve(false);
+    if (!(total <= MAX_BYTES)) {
+      showFailureDialog({
+        title: '选择超过大小上限',
+        summary: '已选共 ' + fmtBytes(total) + '，超过 ' + MAX_FILE_BYTES_IN_ZIP_HINT + '。请使用自动分批功能。',
+        failures: [], batchFiles: files, batchMeta: batchMeta, showRetryAll: false, detailHtml: '', showGhFolder: true
+      });
+      return Promise.resolve(false);
+    }
+    if (typeof JSZip === 'undefined') {
+      toast('打包组件（JSZip）加载失败，请改用单个下载或刷新页面');
+      return Promise.resolve(false);
+    }
     state.busy = true;
     state.lastBatchFiles = files.slice();
-    state.abort = new AbortController();
+    state.lastBatchMeta = batchMeta || null;
+    state._reduceQuarterOnRetry = false;
+    var ctrl = new AbortController();
+    state.abort = ctrl;
     var zip = new JSZip();
     var failures = [];
-    var doneFiles = 0, doneBytes = 0, aborted = false;
+    var doneFiles = 0, doneBytes = 0, aborted = false, actualBytes = 0;
 
-    openProgress(files.length, total);
+    openProgress(files.length, total, batchMeta);
+    if (state.els.selDl) state.els.selDl.disabled = true;
     if (total > WARN_BYTES) state.els.progWarn.hidden = false;
 
     var loop = Promise.resolve();
     files.forEach(function (f) {
       loop = loop.then(function () {
-        if (state.abort.signal.aborted) { aborted = true; return; }
-        setProgressFile('下载中：' + f.path, 0, 0);
+        if (ctrl.signal.aborted) { aborted = true; return null; }
+        setProgressFile('下载中：' + f.path);
         resetCurrentProgress();
-        return acquireFile(f, state.abort.signal, function (recv) {
+        return acquireFile(f, ctrl.signal, function (recv) {
           setCurrentProgress(recv, f.size);
         }).then(function (r) {
+          if (ctrl.signal.aborted) { aborted = true; return; }
           zip.file(f.path, r.blob);
-          doneFiles++; doneBytes += f.size || r.blob.size;
+          doneFiles++; doneBytes += r.blob.size; actualBytes += r.blob.size;
           setOverall(doneFiles, files.length, doneBytes, total);
+          return null;
         }).catch(function (e) {
-          if (e.code === 'abort') { aborted = true; return; }
+          if ((e && e.code === 'abort') || ctrl.signal.aborted) { aborted = true; return null; }
           failures.push({ file: f, err: e });
+          return null;
         });
       });
     });
 
-    loop.then(function () {
-      if (aborted) { closeProgress(); toast('已取消'); return; }
-      if (failures.length) { closeProgress(); showFailuresModal(failures, files); return; }
-      // 生成 ZIP（STORE，无需压缩；PDF 等已压缩格式零额外开销）
-      setProgressFile('正在生成 ZIP…', 0, 0);
+    return loop.then(function () {
+      if (aborted || ctrl.signal.aborted) {
+        closeProgress();
+        toast('已取消本批打包');
+        return false;
+      }
+      if (failures.length) {
+        closeProgress();
+        showFailuresModal(failures, files, batchMeta);
+        return false;
+      }
+      if (actualBytes > MAX_BYTES) {
+        closeProgress();
+        showActualSizeExceeded(actualBytes, files, batchMeta);
+        return false;
+      }
+      setProgressFile('正在生成 ZIP（STORE 不压缩模式）…');
       setOverallIndeterminate();
       state.els.progCancel.disabled = true;
       state.els.progHint.textContent = '正在打包，请稍候…';
@@ -526,24 +913,51 @@
         if (meta && typeof meta.percent === 'number') setZipProgress(meta.percent);
       }).then(function (out) {
         closeProgress();
-        saveBlob(out, zipNameFor(files));
-        toast('已打包下载 ' + files.length + ' 个文件');
+        saveBlob(out, batchZipName(files, batchMeta ? batchMeta.index : 0, batchMeta ? batchMeta.total : 1));
+        var suffix = batchMeta && batchMeta.total > 1 ? ('（第 ' + (batchMeta.index + 1) + '/' + batchMeta.total + ' 批）') : '';
+        toast('已打包下载 ' + files.length + ' 个文件' + suffix);
+    if (batchMeta) {
+          var key = batchZipName(files, batchMeta.index, batchMeta.total);
+          if (!state.batchDoneMap) state.batchDoneMap = new Map();
+          state.batchDoneMap.set(key, true);
+        }
+        return true;
       });
-    }).then(function () {
-      state.busy = false;
-      state.abort = null;
+    }).catch(function (err) {
+      closeProgress();
+      if (aborted || ctrl.signal.aborted || (err && err.code === 'abort')) {
+        toast('已取消本批打包');
+        return false;
+      }
+      showZipGenerateFailure(err, files, batchMeta);
+      return false;
+    }).then(function (ok) {
+      resetBatchRuntime();
+      return ok;
+    }, function (finErr) {
+      // 兜底：无论上面哪一步意外抛错，也绝不让 busy 卡死
+      resetBatchRuntime();
+      toast('下载流程异常结束：' + ((finErr && finErr.message) || '未知错误'));
+      return false;
     });
   }
 
   /* ── 进度弹窗 ──────────────────────────────────────── */
-  function openProgress(n, total) {
+  function openProgress(n, total, batchMeta) {
+    var title = state.root.querySelector('#dc-prog-title');
+    if (title) {
+      title.textContent = (batchMeta && batchMeta.total > 1)
+        ? ('批量下载 · 第 ' + (batchMeta.index + 1) + ' / ' + batchMeta.total + ' 批')
+        : '批量下载';
+    }
     state.els.progWarn.hidden = true;
     state.els.progCancel.disabled = false;
     state.els.progHint.textContent = '';
     setOverall(0, n, 0, total);
-    setProgressFile('准备中…', 0, 0);
+    setProgressFile('准备中…');
     resetCurrentProgress();
     showOverlay(state.els.progressModal);
+    if (state.els.progCancel.focus) state.els.progCancel.focus();
   }
   function closeProgress() { hideOverlay(state.els.progressModal); }
   function setOverall(done, total, doneBytes, totalBytes) {
@@ -578,43 +992,44 @@
   }
   function setProgressFile(text) { state.els.progFile.textContent = text; state.els.progFile.title = text; }
 
-  /* ── 失败弹窗 ──────────────────────────────────────── */
-  function showFailuresModal(failures, originalFiles) {
-    state.lastFailures = failures;
-    state.lastBatchFiles = originalFiles.slice();
-    var list = state.els.failList;
-    list.innerHTML = '';
-    failures.forEach(function (item, idx) {
-      var li = document.createElement('li');
-      li.className = 'dc-fail-item';
-      li.innerHTML = '<div class="dc-fail-name">' + esc(item.file.path) + '</div>' +
-        '<div class="dc-fail-reason">' + esc(errText(item.err)) + '</div>' +
-        '<div class="dc-fail-actions">' +
-        '<button class="dc-btn dc-btn-sm dc-fail-retry" type="button" data-idx="' + idx + '">单独重试</button>' +
-        '<button class="dc-btn dc-btn-sm dc-btn-ghost dc-fail-gh" type="button" data-idx="' + idx + '">前往 GitHub</button>' +
-        '</div>';
-      list.appendChild(li);
-    });
-    state.els.failTitle.textContent = failures.length + ' 个文件下载失败';
-    state.els.failNote.textContent = '本次未生成 ZIP。点「重试完整批次」将重新下载原批次全部 ' + originalFiles.length +
-      ' 个文件，确保 ZIP 完整；也可单独重试某个文件或前往 GitHub 下载。';
-    state.els.failNote.hidden = false;
-    state.els.failRetryAll.textContent = '重试完整批次（' + originalFiles.length + ' 个文件）';
-    state.els.failRetryAll.hidden = false;
-    showOverlay(state.els.failModal);
-  }
-  function closeFailModal() { hideOverlay(state.els.failModal); }
-
-  /* ── 遮罩/提示 ─────────────────────────────────────── */
+  /* ── 弹窗焦点与遮罩 ────────────────────────────────── */
   function showOverlay(el) { el.hidden = false; }
   function hideOverlay(el) { el.hidden = true; }
+
+  function openDialog(modal, focusEl) {
+    if (state.els.failModal.hidden && state.els.batchModal.hidden) {
+      state.lastFocus = document.activeElement;
+    }
+    showOverlay(modal);
+    var target = focusEl || modal.querySelector('button, a');
+    if (target && target.focus) {
+      try { target.focus(); } catch (e) {}
+    }
+  }
+
+  function hideDialog(modal) {
+    hideOverlay(modal);
+    if (state.els.failModal.hidden && state.els.batchModal.hidden && state.els.progressModal.hidden) {
+      if (state.lastFocus && document.contains && document.contains(state.lastFocus) && state.lastFocus.focus) {
+        try { state.lastFocus.focus(); } catch (e) {}
+      }
+      state.lastFocus = null;
+    }
+  }
+
+  function closeFailModal() { hideDialog(state.els.failModal); }
+  function closeBatchModal() {
+    if (state.busy) return;
+    hideDialog(state.els.batchModal);
+  }
+
   var toastTimer = null;
   function toast(msg) {
     var t = state.els.toast;
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3200);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3600);
   }
 
   /* ── 数据加载 ──────────────────────────────────────── */
@@ -639,7 +1054,8 @@
 
     var html = '<button class="dc-chip" type="button" data-cat="" aria-pressed="' + (state.cat === '' ? 'true' : 'false') + '">全部</button>';
     order.forEach(function (c) {
-      html += '<button class="dc-chip" type="button" data-cat="' + esc(c) + '" title="' + esc(c) + '" aria-label="' + esc(c) + '" aria-pressed="' + (state.cat === c ? 'true' : 'false') + '">' + esc(shortCat(c)) + '</button>';
+      var cnt = state.files.filter(function (f) { return topSegment(f.path) === c; }).length;
+      html += '<button class="dc-chip" type="button" data-cat="' + esc(c) + '" aria-label="' + esc(c) + '（' + cnt + ' 个文件）" aria-pressed="' + (state.cat === c ? 'true' : 'false') + '">' + esc(shortCat(c)) + ' ' + cnt + '</button>';
     });
     state.els.cats.innerHTML = html;
   }
@@ -673,6 +1089,20 @@
     state.els.folder.value = state.folder || '';
   }
 
+  function buildKinds() {
+    var present = {};
+    state.files.forEach(function (f) { present[f.kind || '其他'] = true; });
+    var html = '<option value="">全部资料类型</option>';
+    MATERIAL_KINDS.forEach(function (k) {
+      if (present[k]) html += '<option value="' + esc(k) + '">' + esc(k) + '</option>';
+    });
+    Object.keys(present).filter(function (k) { return MATERIAL_KINDS.indexOf(k) === -1; }).sort().forEach(function (k) {
+      html += '<option value="' + esc(k) + '">' + esc(k) + '</option>';
+    });
+    state.els.kind.innerHTML = html;
+    state.els.kind.value = state.kind || '';
+  }
+
   function showLoading() {
     state.els.statusLoading.hidden = false;
     state.els.statusError.hidden = true;
@@ -683,7 +1113,7 @@
     state.els.statusError.hidden = false;
     state.els.statusError.innerHTML =
       '<span>文件列表加载失败：' + esc(e && e.message ? e.message : e) + '</span>' +
-      '<span style="font-size:12px;color:var(--dc-text-3);word-break:break-all">数据地址：' + esc(state.jsonUrl) + '</span>' +
+      '<span class="dc-load-err-url">数据地址：' + esc(state.jsonUrl) + '</span>' +
       '<button class="dc-btn dc-btn-sm" type="button" data-action="reload">重新加载</button>';
   }
 
@@ -718,13 +1148,32 @@
           var size = Number(f.size);
           if (!isFinite(size) || size < 0) size = 0;
           seen[path] = true;
-          safe.push({ path: path, size: Math.floor(size), url: url, source: source });
+          var year = Number(f.year);
+          safe.push({
+            path: path,
+            size: Math.floor(size),
+            url: url,
+            source: source,
+            lfs: !!f.lfs,
+            kind: (typeof f.kind === 'string' && f.kind) ? f.kind : '其他',
+            year: (isFinite(year) && year >= 1990 && year <= 2100) ? Math.floor(year) : null,
+            answer: !!f.answer,
+            risk: (typeof f.risk === 'string') ? f.risk : null,
+            duplicateOf: (typeof f.duplicateOf === 'string' && isSafeRelPath(f.duplicateOf)) ? f.duplicateOf : null
+          });
         }
         state.files = safe;
         state.byPath = new Map(state.files.map(function (f) { return [f.path, f]; }));
         applyPrefilter();
         buildCats();
         buildFolders();
+        buildKinds();
+        if (state.folder && topSegment(state.folder) !== state.cat) {
+          state.folder = '';
+          state.els.folder.value = '';
+        } else if (state.folder) {
+          state.els.folder.value = state.folder;
+        }
         hideLoading();
         state.loaded = true;
         render();
@@ -751,31 +1200,63 @@
     var els = state.els;
 
     els.cats.addEventListener('click', function (e) {
-      var chip = e.target.closest('.dc-chip'); if (!chip) return;
-      state.cat = chip.getAttribute('data-cat') || '';
+      var b = e.target.closest('.dc-chip');
+      if (!b) return;
+      state.cat = b.getAttribute('data-cat') || '';
+      state.viewSelectedOnly = false;
+      if (state.folder && topSegment(state.folder) !== state.cat) state.folder = '';
       var chips = els.cats.querySelectorAll('.dc-chip');
-      for (var i = 0; i < chips.length; i++) chips[i].setAttribute('aria-pressed', chips[i] === chip ? 'true' : 'false');
+      for (var i = 0; i < chips.length; i++) chips[i].setAttribute('aria-pressed', chips[i] === b ? 'true' : 'false');
+      els.folder.value = state.folder || '';
       render();
     });
 
-    els.folder.addEventListener('change', function () { state.folder = els.folder.value; render(); });
-
     els.search.addEventListener('input', debounce(function () {
-      state.search = els.search.value;
-      els.searchWrap.classList.toggle('has-value', !!els.search.value);
+      state.search = els.search.value || '';
+      els.searchWrap.classList.toggle('has-value', !!state.search);
+      state.viewSelectedOnly = false;
       render();
-    }, 150));
+    }, 120));
     els.searchClear.addEventListener('click', function () {
       els.search.value = ''; state.search = '';
       els.searchWrap.classList.remove('has-value');
       render(); els.search.focus();
     });
 
+    els.folder.addEventListener('change', function () {
+      state.folder = els.folder.value || '';
+      state.cat = state.folder ? topSegment(state.folder) : state.cat;
+      if (state.folder) state.viewSelectedOnly = false;
+      var chips = els.cats.querySelectorAll('.dc-chip');
+      for (var i = 0; i < chips.length; i++) chips[i].setAttribute('aria-pressed', chips[i].getAttribute('data-cat') === state.cat ? 'true' : 'false');
+      render();
+    });
+
+    els.kind.addEventListener('change', function () {
+      state.kind = els.kind.value || '';
+      state.viewSelectedOnly = false;
+      render();
+    });
+    els.answerOnly.addEventListener('change', function () {
+      state.answerOnly = !!els.answerOnly.checked;
+      state.viewSelectedOnly = false;
+      render();
+    });
+    els.sort.addEventListener('change', function () {
+      state.sort = els.sort.value || 'path';
+      render();
+    });
+
     els.reset.addEventListener('click', function () {
       state.cat = ''; state.folder = ''; state.search = '';
+      state.kind = ''; state.answerOnly = false; state.sort = 'path';
+      state.viewSelectedOnly = false;
       els.search.value = '';
       els.searchWrap.classList.remove('has-value');
       els.folder.value = '';
+      els.kind.value = '';
+      els.answerOnly.checked = false;
+      els.sort.value = 'path';
       var chips = els.cats.querySelectorAll('.dc-chip');
       for (var i = 0; i < chips.length; i++) chips[i].setAttribute('aria-pressed', chips[i].getAttribute('data-cat') === '' ? 'true' : 'false');
       render();
@@ -787,10 +1268,36 @@
       selectAllVisible(!all);
     });
     els.selClear.addEventListener('click', function () { state.selected.clear(); refreshSelectionUI(); });
+    els.clearHidden.addEventListener('click', function () { state.selected.clear(); refreshSelectionUI(); });
     els.selDl.addEventListener('click', onBatch);
     els.more.addEventListener('click', renderMore);
 
+    els.viewHidden.addEventListener('click', function () {
+      state.viewSelectedOnly = true;
+      render();
+    });
+    els.backFilter.addEventListener('click', function () {
+      state.viewSelectedOnly = false;
+      render();
+    });
+
     els.listBody.addEventListener('click', function (e) {
+      var pathToggle = e.target.closest('.dc-path');
+      if (pathToggle) {
+        e.preventDefault();
+        var tp = pathToggle.getAttribute('data-path-toggle');
+        if (state.expandedPaths.has(tp)) state.expandedPaths.delete(tp); else state.expandedPaths.add(tp);
+        var rowEl = pathToggle.closest('.dc-row');
+        if (rowEl) {
+          var fObj = state.byPath.get(tp);
+          if (fObj) {
+            var tmp = document.createElement('div');
+            tmp.innerHTML = rowHtml(fObj);
+            rowEl.replaceWith(tmp.firstChild);
+          }
+        }
+        return;
+      }
       var dl = e.target.closest('.dc-dl');
       if (dl) {
         var row = dl.closest('.dc-row');
@@ -798,7 +1305,7 @@
         if (f) downloadSingle(f, dl);
         return;
       }
-      if (e.target.closest('.dc-gh') || e.target.closest('.dc-cb')) return;
+      if (e.target.closest('.dc-gh') || e.target.closest('.dc-direct') || e.target.closest('.dc-cb')) return;
       var r = e.target.closest('.dc-row');
       if (!r) return;
       var cb = r.querySelector('.dc-check');
@@ -815,28 +1322,57 @@
     });
 
     els.progCancel.addEventListener('click', function () {
-      if (state.abort) state.abort.abort();
-      state.els.progHint.textContent = '正在取消…';
+      if (state.abort && !state.abort.signal.aborted) {
+        state.abort.abort();
+        state.els.progHint.textContent = '正在取消…';
+      }
     });
 
     els.failClose.addEventListener('click', closeFailModal);
     els.failClose2.addEventListener('click', closeFailModal);
     els.failRetryAll.addEventListener('click', function () {
-      // 重试完整原批次，保证最终 ZIP 是原完整选择，而不是只有失败文件
       var files = state.lastBatchFiles.slice();
       if (!files.length) return;
+      var meta = state.lastBatchMeta;
+      var reduce = !!state._reduceQuarterOnRetry;
       closeFailModal();
-      startBatch(files, totalSize(files));
+      if (reduce) {
+        files = files.slice(0, Math.max(1, Math.floor(files.length * 3 / 4)));
+        meta = null;
+      }
+      startBatch(files, totalSize(files), meta);
     });
     els.failList.addEventListener('click', function (e) {
       var retry = e.target.closest('.dc-fail-retry');
-      var gh = e.target.closest('.dc-fail-gh');
       if (retry) {
         var item = state.lastFailures[Number(retry.getAttribute('data-idx'))];
-        if (item) { closeFailModal(); downloadSingle(item.file, null); }
-      } else if (gh) {
-        var item2 = state.lastFailures[Number(gh.getAttribute('data-idx'))];
-        if (item2) openInNewTab(item2.file.source || item2.file.url);
+        if (!item) return;
+        closeFailModal();
+        // 若原失败发生在批次内且仍有多个失败项，点「单独重试」指重试打包完整原批次中该文件所在批次；
+        // 对单文件失败场景直接单独下载该文件。
+        if (state.lastBatchFiles.length === 1) downloadSingle(item.file, null);
+        else downloadSingle(item.file, null);
+      }
+    });
+
+    els.batchClose.addEventListener('click', closeBatchModal);
+    els.batchClose2.addEventListener('click', closeBatchModal);
+    els.batchModal.addEventListener('click', function (e) {
+      if (e.target === els.batchModal) { closeBatchModal(); return; }
+      var run = e.target.closest('.dc-batch-run');
+      if (run && !state.busy) {
+        var idx = Number(run.getAttribute('data-batch-idx'));
+        var plan = state.batchPlan;
+        if (!plan || !plan.batches[idx]) return;
+        var b = plan.batches[idx];
+        hideOverlay(els.batchModal);
+        startBatch(b.files, b.size, { index: idx, total: plan.batches.length }).then(function () {
+          // 当前批次结束后：若未弹出失败弹窗，回到批次列表便于继续下载下一批
+          if (els.failModal.hidden && !state.busy) {
+            renderBatchList();
+            openDialog(els.batchModal, els.batchClose2);
+          }
+        });
       }
     });
 
@@ -844,11 +1380,11 @@
       if (e.target.closest('[data-action="reload"]')) loadData();
     });
 
-    // 弹窗遮罩：点背景或按 Esc 关闭失败弹窗
     els.failModal.addEventListener('click', function (e) { if (e.target === els.failModal) closeFailModal(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (!els.failModal.hidden && !state.busy) closeFailModal();
+        if (!els.failModal.hidden && !state.busy) { closeFailModal(); return; }
+        if (!els.batchModal.hidden && !state.busy) { closeBatchModal(); return; }
       }
     });
 
@@ -856,7 +1392,6 @@
       var mq = window.matchMedia('(prefers-color-scheme: dark)');
       if (mq.addEventListener) mq.addEventListener('change', applyTheme);
     }
-    window.addEventListener('resize', debounce(syncBarSpacer, 100));
     if (window.MutationObserver && document.body) {
       var mo = new MutationObserver(applyTheme);
       mo.observe(document.body, { attributes: true, attributeFilter: ['data-md-color-scheme'] });
@@ -878,15 +1413,26 @@
     els.searchWrap = root.querySelector('.dc-search-wrap');
     els.searchClear = root.querySelector('.dc-search-clear');
     els.folder = root.querySelector('.dc-folder');
+    els.kind = root.querySelector('.dc-kind');
+    els.answerOnly = root.querySelector('.dc-answer-only');
+    els.sort = root.querySelector('.dc-sort');
     els.reset = root.querySelector('.dc-reset');
     els.totalCount = root.querySelector('.dc-total-count');
-    els.shownCount = root.querySelector('.dc-shown-count');
+    els.filteredCount = root.querySelector('.dc-filtered-count');
+    els.renderedCount = root.querySelector('.dc-rendered-count');
     els.selection = root.querySelector('.dc-selection');
     els.selCount = root.querySelector('.dc-sel-count');
     els.selSize = root.querySelector('.dc-sel-size');
     els.selAll = root.querySelector('.dc-sel-all');
     els.selClear = root.querySelector('.dc-sel-clear');
     els.selDl = root.querySelector('.dc-sel-dl');
+    els.batchInfo = root.querySelector('.dc-sel-batch-info');
+    els.hiddenSel = root.querySelector('.dc-hidden-sel');
+    els.hiddenCount = root.querySelector('.dc-hidden-count');
+    els.viewHidden = root.querySelector('.dc-view-hidden');
+    els.clearHidden = root.querySelector('.dc-clear-hidden');
+    els.viewSelBanner = root.querySelector('.dc-view-sel-banner');
+    els.backFilter = root.querySelector('.dc-back-filter');
     els.listBody = root.querySelector('.dc-list-body');
     els.checkAll = root.querySelector('.dc-check-all');
     els.statusLoading = root.querySelector('.dc-status-loading');
@@ -904,11 +1450,18 @@
     els.progHint = root.querySelector('.dc-prog-hint');
     els.failModal = root.querySelector('.dc-fail-modal');
     els.failTitle = root.querySelector('#dc-fail-title');
-    els.failNote = root.querySelector('.dc-fail-modal .dc-note');
+    els.failSummary = root.querySelector('.dc-fail-summary');
+    els.failDetail = root.querySelector('.dc-fail-detail');
     els.failList = root.querySelector('.dc-fail-list');
+    els.failGhWrap = root.querySelector('.dc-fail-gh-wrap');
     els.failClose = root.querySelector('.dc-fail-close');
     els.failClose2 = root.querySelector('.dc-fail-close2');
     els.failRetryAll = root.querySelector('.dc-fail-retry-all');
+    els.batchModal = root.querySelector('.dc-batch-modal');
+    els.batchNote = root.querySelector('.dc-batch-note');
+    els.batchList = root.querySelector('.dc-batch-list');
+    els.batchClose = root.querySelector('.dc-batch-close');
+    els.batchClose2 = root.querySelector('.dc-batch-close2');
     els.toast = root.querySelector('.dc-toast');
 
     applyTheme();
@@ -916,6 +1469,31 @@
     loadData();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  // 公开纯逻辑与内部测试钩子（不依赖网络即可单测）
+  var api = {
+    filterFiles: filterFiles,
+    planBatches: planBatches,
+    blobMatchesSize: blobMatchesSize,
+    isLfsPointerText: isLfsPointerText,
+    errText: errText,
+    fmtBytes: fmtBytes,
+    MAX_BYTES: MAX_BYTES,
+    _state: state,
+    _acquireFile: acquireFile,
+    _startBatch: startBatch,
+    _resetBatchRuntime: resetBatchRuntime,
+    _refreshSelectionUI: refreshSelectionUI,
+    _computeList: computeList,
+    _render: render,
+    _renderMore: renderMore,
+    _updateStats: updateStats,
+    _showSingleFailureModal: showSingleFailureModal
+  };
+  if (typeof window !== 'undefined') window.SudaDownloadCenter = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  }
 })();

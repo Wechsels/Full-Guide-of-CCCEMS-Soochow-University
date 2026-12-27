@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout（浅克隆，不拉 LFS，不保留凭据）
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 1
           lfs: false
@@ -33,32 +33,21 @@ jobs:
           persist-credentials: false
 
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
-          python-version: "3.x"
+          python-version: "3.12.12"
           cache: pip
           cache-dependency-path: requirements.txt
 
       - name: Install dependencies
+        timeout-minutes: 5
         run: python -m pip install -r requirements.txt
 
-      - name: Run Python unit tests
-        run: python -m unittest discover -s tests -v
-
-      - name: Run issue triage tests (Node)
-        run: node tests/issue-triage.test.js
-
-      - name: Check course README conventions
-        run: python scripts/check_courses.py
-
-      - name: Build MkDocs site
-        run: mkdocs build --strict
-
-      - name: Check site links, fragments and download prefilter
-        run: python scripts/check_site.py --site site --summary-file "$GITHUB_STEP_SUMMARY"
+      - name: Run shared quality gate
+        uses: ./.github/actions/quality-gate
 
       - name: Upload short-lived static preview artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: site-preview-${{ github.event.pull_request.number || github.run_number }}
           path: site

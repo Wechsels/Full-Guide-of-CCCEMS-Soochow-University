@@ -88,6 +88,69 @@
     }
   }
 
+  /* 5) 移动端 Material 抽屉侧栏无障碍：
+     关闭时设 inert + aria-hidden（阻止 Tab 进入屏幕外链接），展开时恢复；
+     汉堡 <label> 补 role=button / tabindex / aria-expanded 与键盘触发、Esc 关闭与焦点归还。 */
+  function initDrawerA11y() {
+    var drawer = document.getElementById("__drawer");
+    if (!drawer || !window.matchMedia) return;
+    function burgers() {
+      return Array.prototype.slice.call(document.querySelectorAll('label[for="__drawer"]'));
+    }
+    function visibleBurger() {
+      var list = burgers();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].getClientRects().length > 0) return list[i];
+      }
+      return list[0] || null;
+    }
+    var desktop = window.matchMedia("(min-width: 76.25em)");
+
+    burgers().forEach(function (b) {
+      b.setAttribute("tabindex", "0");
+      b.setAttribute("role", "button");
+      b.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          drawer.click();
+        }
+      });
+    });
+
+    function sync() {
+      var sidebar = document.querySelector('.md-sidebar--primary[data-md-type="navigation"]');
+      burgers().forEach(function (b) { b.setAttribute("aria-expanded", String(!!drawer.checked)); });
+      if (!sidebar) return;
+
+      if (desktop.matches || drawer.checked) {
+        sidebar.inert = false;
+        sidebar.removeAttribute("inert");
+        sidebar.removeAttribute("aria-hidden");
+        return;
+      }
+      if (sidebar.contains(document.activeElement)) {
+        var vb = visibleBurger();
+        if (vb) vb.focus({ preventScroll: true });
+        else if (document.body) document.body.focus({ preventScroll: true });
+      }
+      sidebar.setAttribute("inert", "");
+      sidebar.inert = true;
+      sidebar.setAttribute("aria-hidden", "true");
+    }
+
+    drawer.addEventListener("change", sync);
+    if (desktop.addEventListener) desktop.addEventListener("change", sync);
+    else if (desktop.addListener) desktop.addListener(sync);
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !desktop.matches && drawer.checked) {
+        e.preventDefault();
+        drawer.click();
+      }
+    });
+    sync();
+  }
+
   ready(function () {
     /* 1) 首页标记 */
     if (document.querySelector(".md-typeset h1.home-title")) {
@@ -137,5 +200,8 @@
 
     /* 4) 课程页快捷入口 */
     enhanceCoursePage();
+
+    /* 5) 移动端抽屉侧栏键盘可达与 Tab 隔离 */
+    initDrawerA11y();
   });
 })();

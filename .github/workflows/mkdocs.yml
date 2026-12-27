@@ -5,7 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# 默认最小权限：只读取仓库内容；Pages 与 OIDC 写权限仅授予 deploy 任务
+# 默认最小权限：只读取仓库内容，Pages 与 OIDC 写权限仅在 deploy 任务授予
 permissions:
   contents: read
 
@@ -15,7 +15,7 @@ concurrency:
 
 env:
   PYTHONIOENCODING: utf-8
-  # 兜底：不下载 Git LFS 大文件；下载清单由 hooks/downloads.py 基于 LFS 指针生成
+  # 兜底：即使触发 git-lfs smudge filter，也不下载 LFS 大文件（hooks/downloads.py 读取 LFS 指针解析）
   GIT_LFS_SKIP_SMUDGE: "1"
 
 jobs:
@@ -23,8 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout（不拉取 LFS，不保留凭据）
-        uses: actions/checkout@v7
+      - name: Checkout（完整历史，不拉取 LFS，不保留凭据）
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           lfs: false
@@ -32,9 +32,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
-          python-version: "3.x"
+          python-version: "3.12.12"
           cache: pip
           cache-dependency-path: requirements.txt
 
@@ -42,23 +42,18 @@ jobs:
         timeout-minutes: 5
         run: python -m pip install -r requirements.txt
 
-      - name: Check course README conventions
-        run: python scripts/check_courses.py
-
-      - name: Build site
-        run: mkdocs build --strict
-
-      - name: Check built site（本地链接 / 锚点片段 / 下载预筛）
-        run: python scripts/check_site.py --site site
+      - name: Run shared quality gate (same as PR Check & Build)
+        uses: ./.github/actions/quality-gate
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: site
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
@@ -68,4 +63,15 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+
+      # 部署后用独立 checkout（干净工作区）执行线上冒烟检查，不下载 LFS
+      - name: Checkout smoke script (no LFS, no credentials)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          lfs: false
+          persist-credentials: false
+
+      - name: Post-deploy smoke test (homepage, download center, downloads.json, key pages)
+        timeout-minutes: 5
+        run: python3 scripts/smoke_site.py --base-url "${{ steps.deployment.outputs.page_url }}" --retries 10 --interval 10

@@ -1,0 +1,466 @@
+{
+  "version": 1,
+  "categories": [
+    "大类基础",
+    "公共基础",
+    "专业必修",
+    "专业选修",
+    "跨专业选修",
+    "通识选修"
+  ],
+  "courses": [
+    {
+      "name": "无机化学",
+      "category": "大类基础",
+      "path": "材化部课程/无机化学",
+      "cardOrder": 0,
+      "listOrder": 1
+    },
+    {
+      "name": "无机化学（二）",
+      "category": "大类基础",
+      "path": "材化部课程/无机化学（二）",
+      "cardOrder": 1,
+      "listOrder": 2
+    },
+    {
+      "name": "无机化学实验",
+      "category": "大类基础",
+      "path": "材化部课程/无机化学实验",
+      "cardOrder": 2,
+      "listOrder": 0
+    },
+    {
+      "name": "有机化学",
+      "category": "大类基础",
+      "path": "材化部课程/有机化学",
+      "cardOrder": 3,
+      "listOrder": 3
+    },
+    {
+      "name": "有机化学（二）",
+      "category": "大类基础",
+      "path": "材化部课程/有机化学（二）",
+      "cardOrder": 4,
+      "listOrder": 4
+    },
+    {
+      "name": "有机化学实验",
+      "category": "大类基础",
+      "path": "材化部课程/有机化学实验",
+      "cardOrder": 5,
+      "listOrder": 6
+    },
+    {
+      "name": "分析化学",
+      "category": "大类基础",
+      "path": "材化部课程/分析化学",
+      "cardOrder": 6,
+      "listOrder": 7
+    },
+    {
+      "name": "分析化学实验",
+      "category": "大类基础",
+      "path": "材化部课程/分析化学实验",
+      "cardOrder": 7,
+      "listOrder": 5
+    },
+    {
+      "name": "物理化学",
+      "category": "大类基础",
+      "path": "材化部课程/物理化学",
+      "cardOrder": 8,
+      "listOrder": 9
+    },
+    {
+      "name": "工程力学",
+      "category": "大类基础",
+      "path": "材化部课程/工程力学",
+      "cardOrder": 9,
+      "listOrder": 10
+    },
+    {
+      "name": "物理化学实验",
+      "category": "大类基础",
+      "path": "材化部课程/物理化学实验",
+      "cardOrder": 10,
+      "listOrder": 8
+    },
+    {
+      "name": "高等数学",
+      "category": "公共基础",
+      "path": "材化部课程/高等数学",
+      "cardOrder": 11,
+      "listOrder": 8
+    },
+    {
+      "name": "普通物理",
+      "category": "公共基础",
+      "path": "材化部课程/普通物理",
+      "cardOrder": 12,
+      "listOrder": 14
+    },
+    {
+      "name": "普通物理实验",
+      "category": "公共基础",
+      "path": "材化部课程/普通物理实验",
+      "cardOrder": 13,
+      "listOrder": 18
+    },
+    {
+      "name": "大学英语",
+      "category": "公共基础",
+      "path": "材化部课程/大学英语",
+      "cardOrder": 14,
+      "listOrder": 1
+    },
+    {
+      "name": "程序设计及应用（Python）",
+      "category": "公共基础",
+      "path": "材化部课程/程序设计及应用（Python）",
+      "cardOrder": 15,
+      "listOrder": 15
+    },
+    {
+      "name": "计算机信息技术（计算思维）",
+      "category": "公共基础",
+      "path": "材化部课程/计算机信息技术（计算思维）",
+      "cardOrder": 16,
+      "listOrder": 9
+    },
+    {
+      "name": "军事技能",
+      "category": "公共基础",
+      "path": "材化部课程/军事技能",
+      "cardOrder": 17,
+      "listOrder": 4
+    },
+    {
+      "name": "军事理论",
+      "category": "公共基础",
+      "path": "材化部课程/军事理论",
+      "cardOrder": 18,
+      "listOrder": 22
+    },
+    {
+      "name": "公共体育",
+      "category": "公共基础",
+      "path": "材化部课程/公共体育",
+      "cardOrder": 19,
+      "listOrder": 7
+    },
+    {
+      "name": "健康标准测试",
+      "category": "公共基础",
+      "path": "材化部课程/健康标准测试",
+      "cardOrder": 20,
+      "listOrder": 24
+    },
+    {
+      "name": "思想道德与法治",
+      "category": "公共基础",
+      "path": "材化部课程/思想道德与法治",
+      "cardOrder": 21,
+      "listOrder": 12
+    },
+    {
+      "name": "中国近现代史纲要",
+      "category": "公共基础",
+      "path": "材化部课程/中国近现代史纲要",
+      "cardOrder": 22,
+      "listOrder": 5
+    },
+    {
+      "name": "马克思主义基本原理",
+      "category": "公共基础",
+      "path": "材化部课程/马克思主义基本原理",
+      "cardOrder": 23,
+      "listOrder": 21
+    },
+    {
+      "name": "习近平新时代中国特色社会主义思想概论",
+      "category": "公共基础",
+      "path": "材化部课程/习近平新时代中国特色社会主义思想概论",
+      "cardOrder": 24,
+      "listOrder": 23
+    },
+    {
+      "name": "改革开放史",
+      "category": "公共基础",
+      "path": "材化部课程/改革开放史",
+      "cardOrder": 25,
+      "listOrder": 0
+    },
+    {
+      "name": "形势与政策",
+      "category": "公共基础",
+      "path": "材化部课程/形势与政策",
+      "cardOrder": 26,
+      "listOrder": 6
+    },
+    {
+      "name": "思想政治理论课实践",
+      "category": "公共基础",
+      "path": "材化部课程/思想政治理论课实践",
+      "cardOrder": 27,
+      "listOrder": 13
+    },
+    {
+      "name": "大学生心理健康教育",
+      "category": "公共基础",
+      "path": "材化部课程/大学生心理健康教育",
+      "cardOrder": 28,
+      "listOrder": 10
+    },
+    {
+      "name": "英语高级视听",
+      "category": "公共基础",
+      "path": "材化部课程/英语高级视听",
+      "cardOrder": 29,
+      "listOrder": 2
+    },
+    {
+      "name": "翻译与英语写作",
+      "category": "公共基础",
+      "path": "材化部课程/翻译与英语写作",
+      "cardOrder": 30,
+      "listOrder": 3
+    },
+    {
+      "name": "英语报刊选读",
+      "category": "公共基础",
+      "path": "材化部课程/英语报刊选读",
+      "cardOrder": 31,
+      "listOrder": 11
+    },
+    {
+      "name": "英语高级口语",
+      "category": "公共基础",
+      "path": "材化部课程/英语高级口语",
+      "cardOrder": 32,
+      "listOrder": 16
+    },
+    {
+      "name": "英语影视欣赏",
+      "category": "公共基础",
+      "path": "材化部课程/英语影视欣赏",
+      "cardOrder": 33,
+      "listOrder": 17
+    },
+    {
+      "name": "中国特色文化英语教学",
+      "category": "公共基础",
+      "path": "材化部课程/中国特色文化英语教学",
+      "cardOrder": 34,
+      "listOrder": 20
+    },
+    {
+      "name": "跨文化交际",
+      "category": "公共基础",
+      "path": "材化部课程/跨文化交际",
+      "cardOrder": 35,
+      "listOrder": 19
+    },
+    {
+      "name": "结构化学（一）",
+      "category": "专业必修",
+      "path": "材化部课程/结构化学（一）",
+      "cardOrder": 36,
+      "listOrder": 1
+    },
+    {
+      "name": "化工基础",
+      "category": "专业必修",
+      "path": "材化部课程/化工基础",
+      "cardOrder": 37,
+      "listOrder": 2
+    },
+    {
+      "name": "高分子化学（一）（双语）",
+      "category": "专业必修",
+      "path": "材化部课程/高分子化学（一）（双语）",
+      "cardOrder": 38,
+      "listOrder": 0
+    },
+    {
+      "name": "毕业设计",
+      "category": "专业必修",
+      "path": "材化部课程/毕业设计",
+      "listNote": "（含学位论文模板）",
+      "cardOrder": 39,
+      "listOrder": 4
+    },
+    {
+      "name": "习近平总书记关于教育的重要论述研究",
+      "category": "专业必修",
+      "path": "材化部课程/习近平总书记关于教育的重要论述研究",
+      "listNote": "（化学师范）",
+      "cardOrder": 41,
+      "tag": "专业必修 · 师范",
+      "listOrder": 5
+    },
+    {
+      "name": "教育学基础教程",
+      "category": "专业必修",
+      "path": "材化部课程/教育学基础教程",
+      "listNote": "（化学师范）",
+      "cardOrder": 42,
+      "tag": "专业必修 · 师范",
+      "listOrder": 6
+    },
+    {
+      "name": "教育技术与教育科研方法",
+      "category": "专业必修",
+      "path": "材化部课程/教育技术与教育科研方法",
+      "listNote": "（化学师范）",
+      "cardOrder": 43,
+      "tag": "专业必修 · 师范",
+      "listOrder": 7
+    },
+    {
+      "name": "学与教的心理学",
+      "category": "专业必修",
+      "path": "材化部课程/学与教的心理学",
+      "listNote": "（化学师范）",
+      "cardOrder": 44,
+      "tag": "专业必修 · 师范",
+      "listOrder": 8
+    },
+    {
+      "name": "无机合成化学",
+      "category": "专业选修",
+      "path": "材化部课程/无机合成化学",
+      "cardOrder": 45,
+      "listOrder": 0
+    },
+    {
+      "name": "中级无机化学",
+      "category": "专业选修",
+      "path": "材化部课程/中级无机化学",
+      "cardOrder": 46,
+      "listOrder": 7
+    },
+    {
+      "name": "现代有机合成新技术",
+      "category": "专业选修",
+      "path": "材化部课程/现代有机合成新技术",
+      "cardOrder": 47,
+      "listOrder": 6
+    },
+    {
+      "name": "高等仪器分析",
+      "category": "专业选修",
+      "path": "材化部课程/高等仪器分析",
+      "cardOrder": 48,
+      "listOrder": 1
+    },
+    {
+      "name": "电化学及电分析",
+      "category": "专业选修",
+      "path": "材化部课程/电化学及电分析",
+      "cardOrder": 49,
+      "listOrder": 3
+    },
+    {
+      "name": "化学反应工程",
+      "category": "专业选修",
+      "path": "材化部课程/化学反应工程",
+      "cardOrder": 50,
+      "listOrder": 4
+    },
+    {
+      "name": "材料化学",
+      "category": "专业选修",
+      "path": "材化部课程/材料化学",
+      "cardOrder": 51,
+      "listOrder": 5
+    },
+    {
+      "name": "化学专业英语",
+      "category": "专业选修",
+      "path": "材化部课程/化学专业英语",
+      "cardOrder": 52,
+      "listOrder": 2
+    },
+    {
+      "name": "现代化学与研究方法",
+      "category": "专业选修",
+      "path": "材化部课程/现代化学与研究方法",
+      "cardOrder": 53,
+      "listOrder": 8
+    },
+    {
+      "name": "量子化学基础",
+      "category": "专业选修",
+      "path": "材化部课程/量子化学基础",
+      "cardOrder": 54,
+      "listOrder": 9
+    },
+    {
+      "name": "绿色化学（英语强化）",
+      "category": "专业选修",
+      "path": "材化部课程/绿色化学-英文",
+      "cardOrder": 55,
+      "listOrder": 10
+    },
+    {
+      "name": "文献检索",
+      "category": "跨专业选修",
+      "path": "材化部课程/文献检索",
+      "cardOrder": 56,
+      "listOrder": 0
+    },
+    {
+      "name": "化学品安全与人类健康",
+      "category": "跨专业选修",
+      "path": "材化部课程/化学品安全与人类健康",
+      "cardOrder": 57,
+      "listOrder": 1
+    },
+    {
+      "name": "计算机在化学化工及材料中的应用",
+      "category": "跨专业选修",
+      "path": "材化部课程/计算机在化学化工及材料中的应用",
+      "cardOrder": 58,
+      "listOrder": 2
+    },
+    {
+      "name": "生物安全与人类健康",
+      "category": "通识选修",
+      "path": "材化部课程/生物安全与人类健康",
+      "cardOrder": 59,
+      "listOrder": 1
+    },
+    {
+      "name": "生命与死亡的隧道",
+      "category": "通识选修",
+      "path": "材化部课程/生命与死亡的隧道",
+      "cardOrder": 60,
+      "listOrder": 2
+    },
+    {
+      "name": "化学物质中毒",
+      "category": "通识选修",
+      "path": "材化部课程/化学物质中毒",
+      "cardOrder": 61,
+      "listOrder": 0
+    },
+    {
+      "name": "摄影艺术欣赏与创作",
+      "category": "通识选修",
+      "path": "材化部课程/摄影艺术欣赏与创作",
+      "cardOrder": 62,
+      "listOrder": 3
+    }
+  ],
+  "placeholders": [
+    {
+      "name": "综合实验",
+      "category": "专业必修",
+      "note": "（暂无资料）",
+      "tag": "专业必修 · 暂无资料",
+      "cardOrder": 40,
+      "listOrder": 3
+    }
+  ]
+}

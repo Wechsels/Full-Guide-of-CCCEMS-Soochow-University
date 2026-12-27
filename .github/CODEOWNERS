@@ -1,0 +1,10 @@
+# 默认所有改动由仓库维护者负责审查
+* @Wechsels
+
+# 质量门禁、构建 hook 与部署配置改动必须经维护者本人确认（即使未来增加协作者）
+/.github/ @Wechsels
+/scripts/ @Wechsels
+/hooks/ @Wechsels
+/data/courses.json @Wechsels
+/mkdocs.yml @Wechsels
+/requirements.txt @Wechsels

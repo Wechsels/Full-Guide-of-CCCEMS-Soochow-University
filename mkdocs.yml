@@ -98,8 +98,11 @@ plugins:
       exclude:
         - '*/index.md'
         - 'index.md'
+        - '附件索引-*.md'
       recently-updated:
         limit: 10
+        exclude:
+          - '附件索引-*.md'
   - minify:
       minify_html: true
       htmlmin_opts:
@@ -127,6 +130,10 @@ markdown_extensions:
       slugify: !!python/object/apply:pymdownx.slugs.slugify
         kwds:
           case: lower
+
+# 仓库内部工程维护笔记：允许本地与 CI 阅读，不放进侧边栏导航
+not_in_nav: |
+  开发与维护-插件与下载方案评估.md
 
 exclude_docs: |
   nav.md

@@ -14,6 +14,9 @@
   5. 首页 docs/README.md 中每门课程按路径在「课程卡片」(HTML href) 与
      「分类列表」(Markdown 列表项链接) 两处登记；按路径匹配，兼容显示别名
      与无链接的文字占位（如 综合实验）；首页课程链接必须指向存在的目录。
+  5b. 单一来源一致性：data/courses.json 与课程目录集合一致；首页受控区块
+     （卡片、分类列表、筛选标签、课程数量）与 data/courses.json 完全同步；
+     首页不再残留与当前课程数不符的「共 N 门课程」硬编码提示。
   6. 文件夹架构顶层条目与实际目录树一致（仅告警）。
 
 附件判定忽略 README.md、index.md、隐藏文件/目录/缓存，以及仅含 .md 的目录。
@@ -213,6 +216,38 @@ def check_homepage(dirs, issues):
             issues.append(("首页", "课程链接指向不存在的路径: %s" % ref))
 
 
+def check_single_source(dirs, issues):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "sync_courses", os.path.join(ROOT, "scripts", "sync_courses.py"))
+    sync_courses = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sync_courses)
+    try:
+        data = sync_courses.load_data()
+    except Exception as exc:  # noqa: BLE001 - 转成检查错误报告
+        issues.append(("数据源", "data/courses.json 无效: %s" % exc))
+        return
+    data_dirs = {c["path"].split("/", 1)[1] for c in data["courses"]}
+    for missing in sorted(set(dirs) - data_dirs):
+        issues.append(("数据源", "目录 %s 未写入 data/courses.json" % missing))
+    for extra in sorted(data_dirs - set(dirs)):
+        issues.append(("数据源", "data/courses.json 中的目录不存在: %s" % extra))
+    if not os.path.exists(HOMEPAGE):
+        return
+    with open(HOMEPAGE, encoding="utf-8") as f:
+        text = f.read()
+    try:
+        drifted = sync_courses.diff_drift(text, data)
+    except Exception as exc:  # noqa: BLE001
+        issues.append(("首页", "课程区块标记无效: %s" % exc))
+        return
+    if drifted:
+        issues.append(("首页", "课程区块与 data/courses.json 不同步: %s（运行 python scripts/sync_courses.py）" % ", ".join(drifted)))
+    for m in re.finditer(r"共\s*(\d+)\s*门课程", text):
+        if int(m.group(1)) != len(data["courses"]):
+            issues.append(("首页", "课程数量提示不一致: 「%s」应为 %d 门" % (m.group(0), len(data["courses"]))))
+
+
 def main():
     if not os.path.isdir(BASE):
         print("找不到课程目录: %s" % BASE)
@@ -222,6 +257,7 @@ def main():
     for d in dirs:
         check_course(d, issues, warnings)
     check_homepage(dirs, issues)
+    check_single_source(dirs, issues)
 
     print("课程目录总数: %d" % len(dirs))
     print("错误: %d | 告警: %d" % (len(issues), len(warnings)))
