@@ -21,8 +21,8 @@
 - **Agent 索引与附件**：`agent/version.json`、`agent/catalog.json` 与各组索引由 `hooks/downloads.py` 生成，按 `HEAD` 固定；新增或替换附件需先本地 `commit` 再进行严格构建（无需先 push），仅资料变化不用改 Skill。
 - **修改 Skill**：改动 `skills/suda-cccems-guide/SKILL.md` 的行为时，同步更新其 `metadata.version`，并检查脚本、提示词是否一致，注意安全复核。
 - **课程单一数据源**：课程名称、分类与数量统一维护在 `data/courses.json`；修改后运行 `python scripts/sync_courses.py` 生成 `docs/README.md` 中课程卡片、分类列表、筛选标签和「共 N 门课程」提示（CI 会拒绝手工改首页导致的漂移）。
-- **共享质量门禁**：`pr-check.yml`（job 名 `Check & Build`）与 `mkdocs.yml` 部署构建共用 `.github/actions/quality-gate`，两边都会跑 Python 测试、Node 测试、课程检查、严格构建与站点检查；`main` 部署完成后还会自动执行 `scripts/smoke_site.py` 线上冒烟检查。第三方 Actions 均按 SHA 固定，Python 小版本固定见 `.python-version`（3.12.x）。插件与下载方案评估记录见 `docs/开发与维护-插件与下载方案评估.md`。
-- **本地检查**（仓库根目录，需 Git 检出，Python 建议 3.12）：
+- **共享质量门禁**：`pr-check.yml`（job 名 `Check & Build`）与 `mkdocs.yml` 部署构建共用 `.github/actions/quality-gate`，两边都会跑 Python 测试、Node 测试、课程检查、严格构建与站点检查；`main` 部署完成后还会自动执行 `scripts/smoke_site.py` 线上冒烟检查。第三方 Actions 均按 SHA 固定，Python 小版本固定见 `.python-version`（3.13.x）。插件与下载方案评估记录见 `docs/开发与维护-插件与下载方案评估.md`。
+- **本地检查**（仓库根目录，需 Git 检出，Python 建议 3.13）：
 
 ```bash
 pip install -r requirements.txt
