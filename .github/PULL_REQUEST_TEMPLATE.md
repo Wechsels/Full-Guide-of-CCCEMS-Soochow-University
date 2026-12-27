@@ -14,6 +14,7 @@
 - [ ] 已阅读[提交指南](https://github.com/Wechsels/Full-Guide-of-CCCEMS-Soochow-University/blob/main/docs/提交指南.md)，符合命名、授权与隐私要求
 - [ ] 大文件已按 `.gitattributes` 约定登记 `filter=lfs`（未直接提交超大二进制）
 - [ ] 已在对应课程 README 的「资料说明」表中登记新资料
+- [ ] 如新增 / 修改了课程目录或课程名，已更新 `data/courses.json` 并运行 `python scripts/sync_courses.py`
 
 ## 相关资料位置
 

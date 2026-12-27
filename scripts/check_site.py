@@ -46,6 +46,8 @@ URL_ATTRS = {
     "audio": "src",
 }
 DOWNLOAD_FIELDS = ("path", "size", "url", "source")
+DOWNLOAD_CATEGORIES = ("材化部课程", "材化部学习", "材化部书籍", "材化部资料")
+DOWNLOAD_KINDS = ("试卷真题", "复习笔记", "课件", "习题作业", "教材参考", "实验报告", "压缩/安装包", "其他")
 AGENT_SCHEMA = 1
 GIT_REF_RE = re.compile(r"^[0-9a-f]{40}$")
 AGENT_INDEX_RE = re.compile(r"^[0-9a-f]{16}\.json$")
@@ -98,6 +100,10 @@ def _validate_downloads(site_root):
 
     errors = []
     files = []
+    seen_paths = set()
+    all_paths_set = {
+        r["path"] for r in data["files"] if isinstance(r, dict) and isinstance(r.get("path"), str)
+    }
     for i, rec in enumerate(data["files"]):
         label = rec.get("path") if isinstance(rec, dict) and isinstance(rec.get("path"), str) else "#%d" % i
         if not isinstance(rec, dict):
@@ -117,6 +123,38 @@ def _validate_downloads(site_root):
         if not valid:
             errors.append("downloads.json %s 字段类型/取值无效" % label)
             continue
+        if path_val in seen_paths:
+            errors.append("downloads.json 路径重复: %s" % path_val)
+        seen_paths.add(path_val)
+        segs = path_val.split("/")
+        if (path_val.startswith("docs/") or path_val.startswith("/") or "\\" in path_val
+                or any(s in ("", ".", "..") for s in segs) or segs[0] not in DOWNLOAD_CATEGORIES):
+            errors.append("downloads.json 路径格式或顶级分类非法: %s" % path_val)
+        for field_name, val in (("url", url_val), ("source", source_val)):
+            parsed = urlsplit(val)
+            host = parsed.hostname or ""
+            ok_scheme = parsed.scheme == "https" or (parsed.scheme == "http" and host in ("localhost", "127.0.0.1", "::1"))
+            if not ok_scheme or not host or parsed.username or parsed.password or not parsed.path:
+                errors.append("downloads.json %s %s URL 格式无效: %s" % (path_val, field_name, val))
+        if urlsplit(url_val).hostname == "media.githubusercontent.com" and not urlsplit(url_val).path.startswith("/media/"):
+            errors.append("downloads.json LFS media URL 路径缺少 /media/ 前缀: %s" % path_val)
+        # 可选扩展字段校验（存在时必须合法）
+        if "lfs" in rec:
+            is_media = urlsplit(url_val).hostname == "media.githubusercontent.com"
+            if not isinstance(rec["lfs"], bool) or rec["lfs"] != is_media:
+                errors.append("downloads.json %s lfs 字段与 url 不一致" % path_val)
+        if "kind" in rec and rec["kind"] not in DOWNLOAD_KINDS:
+            errors.append("downloads.json %s kind 不在受控词表: %r" % (path_val, rec["kind"]))
+        if "year" in rec and rec["year"] is not None and (type(rec["year"]) is not int or not (1900 <= rec["year"] <= 2200)):
+            errors.append("downloads.json %s year 无效: %r" % (path_val, rec["year"]))
+        if "answer" in rec and not isinstance(rec["answer"], bool):
+            errors.append("downloads.json %s answer 应为布尔值" % path_val)
+        if "risk" in rec and rec["risk"] not in (None, "exe", "archive"):
+            errors.append("downloads.json %s risk 取值无效: %r" % (path_val, rec["risk"]))
+        if "sourceStatus" in rec and rec["sourceStatus"] != "unverified":
+            errors.append("downloads.json %s sourceStatus 取值无效" % path_val)
+        if "duplicateOf" in rec and (not isinstance(rec["duplicateOf"], str) or rec["duplicateOf"] not in all_paths_set or rec["duplicateOf"] == path_val):
+            errors.append("downloads.json %s duplicateOf 指向不存在或为自身的路径: %r" % (path_val, rec["duplicateOf"]))
         files.append(rec)
     return files, errors
 

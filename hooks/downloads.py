@@ -47,6 +47,83 @@ DOWNLOADABLE_EXTENSIONS = frozenset(
 LFS_POINTER_HEADER = b"version https://git-lfs.github.com/spec/v1"
 POINTER_MAX_BYTES = 1024  # LFS 指针约 130B；只对不超过该阈值的文件读头
 
+# 资料类型分类（保守按路径关键词匹配；匹配不到归为「其他」）
+ARCHIVE_EXTS = frozenset({".zip", ".rar", ".7z", ".tar", ".gz", ".z01", ".z02", ".z03"})
+MEDIA_EXTS = frozenset({".mp3", ".m4a", ".wav", ".flac", ".mp4", ".wmv", ".avi", ".mkv", ".mov"})
+SLIDE_EXTS = frozenset({".ppt", ".pptx", ".pdf"})
+
+ANSWER_RE = re.compile(r"(答案|解析|解答|参考答|参考答案|answer|solution)", re.I)
+YEAR_RE = re.compile(r"(?<!\d)(20[12]\d)(?:\s*[-–—~]\s*20[12]\d)?\s*年?")
+GRADE_RE = re.compile(r"(20[12]\d)\s*级")
+
+
+def infer_kind(rel_path):
+    """按目录/文件名与扩展名保守推断资料类型；仅作浏览辅助，不修改文件归属。"""
+    p = rel_path.replace("\\", "/")
+    name = p.rsplit("/", 1)[-1]
+    ext = os.path.splitext(name)[1].lower()
+    if ext == ".exe":
+        return "压缩/安装包"
+    if ext in ARCHIVE_EXTS:
+        return "压缩/安装包"
+    if ANSWER_RE.search(p) and not re.search(r"(试卷|真题|试题|考题|期末|期中|试卷)", p):
+        if re.search(r"(答案|解析|解答)", name):
+            return "习题作业"
+    if re.search(r"(试卷|真题|试题|期末|期中|补考|考题|past\s*paper|exam)", p, re.I):
+        return "试卷真题"
+    if re.search(r"(实验报告|实验指导|实验教材|实验讲义)", p):
+        return "实验报告"
+    if re.search(r"(习题|作业|练习|题库|习题集|思考题|homework|exercise)", p, re.I):
+        return "习题作业"
+    if re.search(r"(课件|讲义|幻灯片|lecture|slide|ppt)", p, re.I) and ext in SLIDE_EXTS | {".doc", ".docx", ".pdf"}:
+        return "课件"
+    if re.search(r"(笔记|复习|总结|提纲|重点|思维导图|考点|知识点|note|summary|review)", p, re.I):
+        return "复习笔记"
+    if re.search(r"(教材|课本|参考书|教程|教科书|textbook|\.ai$)", p, re.I) or "材化部书籍/" in p:
+        return "教材参考"
+    if ext in MEDIA_EXTS:
+        return "课件"
+    return "其他"
+
+
+def infer_year(rel_path):
+    """提取路径中明确写出的年份（20xx 年或 20xx 级）；优先取最右侧明确年份，取不到返回 None。"""
+    matches = YEAR_RE.findall(rel_path)
+    if not matches:
+        return None
+    year = int(matches[-1])
+    return year if 1990 <= year <= 2100 else None
+
+
+def infer_risk(rel_path):
+    ext = os.path.splitext(rel_path)[1].lower()
+    if ext == ".exe":
+        return "exe"
+    if ext in ARCHIVE_EXTS:
+        return "archive"
+    return None
+
+
+def enrich_download_records(records):
+    """在 4 字段基础记录上补充轻量元数据（返回新列表，不修改入参）。
+
+    字段说明：
+    - lfs: bool；kind: 资料类型；year: 年份或 None；answer: 是否含答案/解析关键词；
+      risk: 'exe' / 'archive' / None；sourceStatus: 固定为 'unverified'（来源与授权未逐件核验）。
+    """
+    out = []
+    for r in records:
+        p = r["path"]
+        rec = dict(r)
+        rec["lfs"] = rec["url"].startswith("https://media.githubusercontent.com/media/")
+        rec["kind"] = infer_kind(p)
+        rec["year"] = infer_year(p)
+        rec["answer"] = bool(ANSWER_RE.search(p))
+        rec["risk"] = infer_risk(p)
+        rec["sourceStatus"] = "unverified"
+        out.append(rec)
+    return out
+
 
 def _git(args, cwd):
     try:
@@ -211,11 +288,57 @@ def build_file_records(docs_dir, repo_root, tracked=None, lfs=None,
     return records
 
 
-def write_downloads_json(site_dir, records):
+def mark_duplicate_records(payload_records, site_dir, catalog):
+    """按 Agent 索引中的精确对象 oid（git blob sha1 / LFS sha256）标记字节级重复文件。
+
+    规范路径选取规则：目录层级最少优先，再按 Unicode 码点排序最小。
+    仅表示内容完全相同，不删除文件、不影响下载；绝不按文件名或大小猜测重复。
+    """
+    oid_by_path = {}
+    ad = Path(site_dir) / "agent"
+    for g in (catalog or {}).get("groups", []):
+        shard = ad / g["index"]
+        if not shard.is_file():
+            continue
+        try:
+            data = json.loads(shard.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for f in data.get("files", []):
+            if f.get("path") and f.get("oid"):
+                oid_by_path[f["path"]] = f["oid"]
+
+    groups = {}
+    for r in payload_records:
+        oid = oid_by_path.get(r["path"])
+        if oid:
+            groups.setdefault(oid, []).append(r["path"])
+    canonical_by_dup = {}
+    for paths in groups.values():
+        if len(paths) < 2:
+            continue
+        canon = min(paths, key=lambda p: (p.count("/"), p))
+        for p in paths:
+            if p != canon:
+                canonical_by_dup[p] = canon
+    out = []
+    for r in payload_records:
+        rec = dict(r)
+        if r["path"] in canonical_by_dup:
+            rec["duplicateOf"] = canonical_by_dup[r["path"]]
+        out.append(rec)
+    return out
+
+
+def write_downloads_json(site_dir, records, enrich=True, mark_duplicates=True):
     site_path = Path(site_dir)
     site_path.mkdir(parents=True, exist_ok=True)
     out_path = site_path / "downloads.json"
-    payload = json.dumps({"files": records}, ensure_ascii=False, separators=(",", ":"))
+    payload_records = enrich_download_records(records) if enrich else list(records)
+    if mark_duplicates and (site_path / "agent" / "catalog.json").is_file():
+        catalog = json.loads((site_path / "agent" / "catalog.json").read_text(encoding="utf-8"))
+        payload_records = mark_duplicate_records(payload_records, site_path, catalog)
+    payload = json.dumps({"files": payload_records}, ensure_ascii=False, separators=(",", ":"))
     with out_path.open("w", encoding="utf-8", newline="\n") as f:
         f.write(payload + "\n")
     return str(out_path)
@@ -435,6 +558,72 @@ def _resolve_dir(config, key):
     cfg_file = getattr(config, "config_file_path", None)
     base = Path(cfg_file).parent if cfg_file else Path.cwd()
     return (base / value).resolve()
+
+
+# 构建期内存生成的轻量附件索引页（不写入 docs/、不进侧栏，供全站搜索检索附件文件名）
+VIRTUAL_INDEX_PAGES = (
+    ("材化部课程", "附件索引-课程.md", "课程资料附件索引"),
+    ("材化部书籍", "附件索引-书籍.md", "书籍附件索引"),
+    ("材化部资料", "附件索引-资料.md", "事务与资料附件索引"),
+)
+
+
+def _fmt_mib(size):
+    return "{:.1f} MiB".format((size or 0) / 1048576.0)
+
+
+def render_attachment_index_markdown(category, title, records):
+    """按二级分组渲染附件索引（每个分组一个锚点 + 折叠列表），便于搜索结果定位。"""
+    from urllib.parse import quote
+    lines = [
+        "# %s" % title,
+        "",
+        "> 本页由构建脚本自动汇总（不存放附件本体），用于全站搜索检索附件文件名；勾选打包下载请前往 [下载中心](下载中心.md)。",
+        "",
+    ]
+    groups = {}
+    for r in records:
+        parts = r["path"].split("/")
+        key = "/".join(parts[:2]) if len(parts) >= 2 else category
+        groups.setdefault(key, []).append(r)
+    for key in sorted(groups):
+        items = groups[key]
+        total = sum(i["size"] for i in items)
+        sub = key.split("/", 1)[1] if "/" in key else key
+        safe_id = re.sub(r"[^0-9A-Za-z\u4e00-\u9fff]+", "-", sub).strip("-").lower()
+        lines.append('<h2 id="%s">%s（%d 个文件，%s）</h2>' % (safe_id, sub.replace("<", "&lt;").replace(">", "&gt;"), len(items), _fmt_mib(total)))
+        lines.append("")
+        qpath = quote(key, safe="/")
+        lines.append("- [在下载中心勾选 %s](下载中心.md?path=%s)" % (sub, qpath))
+        lines.append("- 明细（含大小，点文件名前往 GitHub 查看）：")
+        lines.append("")
+        lines.append('<details markdown="1"><summary>展开 %d 个文件</summary>' % len(items))
+        lines.append("")
+        for item in sorted(items, key=lambda x: x["path"]):
+            rel = item["path"][len(key) + 1:] if item["path"].startswith(key + "/") else item["path"]
+            url = item["source"]
+            lines.append("- [%s](%s) %s" % (rel.replace("`", "'"), url, _fmt_mib(item["size"])))
+        lines.append("")
+        lines.append("</details>")
+        lines.append("")
+    return "\n".join(lines) + "\n"
+
+
+def on_files(files, config, **kwargs):
+    """在内存中注入 3 个 NOT_IN_NAV 的虚拟 Markdown 索引页，让 Material 全站搜索覆盖附件文件名。"""
+    from mkdocs.structure.files import File, InclusionLevel
+    docs_dir = _resolve_dir(config, "docs_dir")
+    cfg_file = getattr(config, "config_file_path", None)
+    repo_root = Path(cfg_file).parent if cfg_file else Path.cwd()
+    owner, repo, branch = _resolve_repo(
+        repo_url=getattr(config, "repo_url", None), repo_root=repo_root)
+    records = build_file_records(docs_dir, repo_root, owner=owner, repo=repo, branch=branch)
+    for category, filename, title in VIRTUAL_INDEX_PAGES:
+        sub = [r for r in records if r["path"].split("/", 1)[0] == category]
+        md = render_attachment_index_markdown(category, title, sub)
+        files.append(File.generated(
+            config, filename, content=md, inclusion=InclusionLevel.NOT_IN_NAV))
+    return files
 
 
 def on_post_build(config, **kwargs):

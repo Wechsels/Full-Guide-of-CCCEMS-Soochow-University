@@ -196,7 +196,8 @@ class TestAgentIndex(AgentRepoBase):
             self.assertIs(downloads.on_post_build(cfg), cfg)
         old = json.loads((self.site / "downloads.json").read_text(encoding="utf-8"))
         self.assertEqual(list(old.keys()), ["files"])
-        self.assertTrue(all(list(r.keys()) == ["path", "size", "url", "source"]
+        self.assertTrue(all(list(r.keys())[:4] == ["path", "size", "url", "source"]
+                            and isinstance(r["lfs"], bool) and isinstance(r["kind"], str)
                             for r in old["files"]))
         sizes = {r["path"]: r["size"] for r in old["files"]}
         self.assertEqual(sizes[self.pc + "/讲义.pdf"],

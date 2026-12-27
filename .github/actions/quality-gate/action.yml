@@ -1,0 +1,27 @@
+name: Repository quality gate
+description: PR 检查与 main 部署共享的完整质量门禁（Python/Node 测试、课程一致性、严格构建与站点检查）
+
+runs:
+  using: composite
+  steps:
+    - name: Run Python unit tests
+      shell: bash
+      run: python -m unittest discover -s tests
+
+    - name: Run Node tests (issue triage and download center)
+      shell: bash
+      run: |
+        node tests/issue-triage.test.js
+        node tests/download-center.test.js
+
+    - name: Check course README and single-source consistency
+      shell: bash
+      run: python scripts/check_courses.py
+
+    - name: Build MkDocs site (strict)
+      shell: bash
+      run: mkdocs build --strict
+
+    - name: Check site links, fragments and download manifest
+      shell: bash
+      run: python scripts/check_site.py --site site --summary-file "$GITHUB_STEP_SUMMARY"

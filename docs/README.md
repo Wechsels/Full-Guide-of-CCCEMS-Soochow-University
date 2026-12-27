@@ -21,7 +21,9 @@ hide:
   <a class="home-cta" href="提交指南.md">提交指南</a>
 </div>
 
-<p class="home-hint" id="home-search-hint">共 60 门课程，输入课名即时筛选；也可以 <a href="#课程速查表">按类别看课程速查表</a>，或直接去 <a href="#苏大材化学习时光">学习时光</a> · <a href="#苏大材化资料">事务资料</a> · <a href="#苏大材化书籍推荐">书籍推荐</a>。</p>
+<p class="home-hint" id="home-search-hint"><!-- COURSES:COUNT:start -->
+共 62 门课程
+<!-- COURSES:COUNT:end -->，输入课名即时筛选；也可以 <a href="#课程速查表">按类别看课程速查表</a>，或直接去 <a href="#苏大材化学习时光">学习时光</a> · <a href="#苏大材化资料">事务资料</a> · <a href="#苏大材化书籍推荐">书籍推荐</a>。</p>
 
 !!! tip "Agent Skill（免安装）：让 AI 助手帮你找资料、下载、问答与投稿"
     复制给你的 AI 助手：[查资料与下载](下载中心.md#agent-download) · [投稿](提交指南.md#agent-contribute) · [安装与更新 Skill](提交指南.md#agent-install)
@@ -107,20 +109,22 @@ hide:
 
 <div class="course-filter" id="course-filter" hidden>
   <div class="course-filter__chips" role="group" aria-label="按课程类别筛选">
-    <button type="button" class="course-chip is-active" data-filter="all" aria-pressed="true">全部</button>
-    <button type="button" class="course-chip" data-filter="大类基础" aria-pressed="false">大类基础</button>
-    <button type="button" class="course-chip" data-filter="公共基础" aria-pressed="false">公共基础</button>
-    <button type="button" class="course-chip" data-filter="专业必修" aria-pressed="false">专业必修</button>
-    <button type="button" class="course-chip" data-filter="专业选修" aria-pressed="false">专业选修</button>
-    <button type="button" class="course-chip" data-filter="跨专业选修" aria-pressed="false">跨专业选修</button>
-    <button type="button" class="course-chip" data-filter="通识选修" aria-pressed="false">通识选修</button>
+  <!-- COURSES:CHIPS:start -->
+<button type="button" class="course-chip is-active" data-filter="all" aria-pressed="true">全部</button>
+<button type="button" class="course-chip" data-filter="大类基础" aria-pressed="false">大类基础</button>
+<button type="button" class="course-chip" data-filter="公共基础" aria-pressed="false">公共基础</button>
+<button type="button" class="course-chip" data-filter="专业必修" aria-pressed="false">专业必修</button>
+<button type="button" class="course-chip" data-filter="专业选修" aria-pressed="false">专业选修</button>
+<button type="button" class="course-chip" data-filter="跨专业选修" aria-pressed="false">跨专业选修</button>
+<button type="button" class="course-chip" data-filter="通识选修" aria-pressed="false">通识选修</button>
+<!-- COURSES:CHIPS:end -->
   </div>
   <input class="course-search" type="search" placeholder="输入课程名，如「物理化学」…" aria-label="按课程名搜索">
   <span class="course-filter__count" aria-live="polite"></span>
 </div>
 
 <ul class="course-grid" id="course-list">
-
+<!-- COURSES:CARDS:start -->
 <!-- 大类基础 -->
 <li class="course-card" data-category="大类基础" data-name="无机化学"><a class="course-card__link" href="材化部课程/无机化学"><span class="course-card__name">无机化学</span><span class="course-card__cat">大类基础</span></a></li>
 <li class="course-card" data-category="大类基础" data-name="无机化学（二）"><a class="course-card__link" href="材化部课程/无机化学（二）"><span class="course-card__name">无机化学（二）</span><span class="course-card__cat">大类基础</span></a></li>
@@ -195,7 +199,7 @@ hide:
 <li class="course-card" data-category="通识选修" data-name="生命与死亡的隧道"><a class="course-card__link" href="材化部课程/生命与死亡的隧道"><span class="course-card__name">生命与死亡的隧道</span><span class="course-card__cat">通识选修</span></a></li>
 <li class="course-card" data-category="通识选修" data-name="化学物质中毒"><a class="course-card__link" href="材化部课程/化学物质中毒"><span class="course-card__name">化学物质中毒</span><span class="course-card__cat">通识选修</span></a></li>
 <li class="course-card" data-category="通识选修" data-name="摄影艺术欣赏与创作"><a class="course-card__link" href="材化部课程/摄影艺术欣赏与创作"><span class="course-card__name">摄影艺术欣赏与创作</span><span class="course-card__cat">通识选修</span></a></li>
-
+<!-- COURSES:CARDS:end -->
 </ul>
 
 <div class="course-empty" id="course-filter-empty" hidden>没有匹配的课程，换个关键词或类别试试。</div>
@@ -206,6 +210,7 @@ hide:
 
 ### 专业必修
 
+<!-- COURSES:LIST:专业必修:start -->
 - [高分子化学（一）（双语）](材化部课程/高分子化学（一）（双语）)
 - [结构化学（一）](材化部课程/结构化学（一）)
 - [化工基础](材化部课程/化工基础)
@@ -215,9 +220,12 @@ hide:
 - [教育学基础教程](材化部课程/教育学基础教程)（化学师范）
 - [教育技术与教育科研方法](材化部课程/教育技术与教育科研方法)（化学师范）
 - [学与教的心理学](材化部课程/学与教的心理学)（化学师范）
+<!-- COURSES:LIST:专业必修:end -->
+
 
 ### 专业选修
 
+<!-- COURSES:LIST:专业选修:start -->
 - [无机合成化学](材化部课程/无机合成化学)
 - [高等仪器分析](材化部课程/高等仪器分析)
 - [化学专业英语](材化部课程/化学专业英语)
@@ -229,24 +237,33 @@ hide:
 - [现代化学与研究方法](材化部课程/现代化学与研究方法)
 - [量子化学基础](材化部课程/量子化学基础)
 - [绿色化学（英语强化）](材化部课程/绿色化学-英文)
+<!-- COURSES:LIST:专业选修:end -->
+
 
 ### 跨专业选修
 
+<!-- COURSES:LIST:跨专业选修:start -->
 - [文献检索](材化部课程/文献检索)
 - [化学品安全与人类健康](材化部课程/化学品安全与人类健康)
 - [计算机在化学化工及材料中的应用](材化部课程/计算机在化学化工及材料中的应用)
+<!-- COURSES:LIST:跨专业选修:end -->
+
 
 ### 通识选修
 
 > 文学与艺术类课程不少于 2 学分。
 
+<!-- COURSES:LIST:通识选修:start -->
 - [化学物质中毒](材化部课程/化学物质中毒)
 - [生物安全与人类健康](材化部课程/生物安全与人类健康)
 - [生命与死亡的隧道](材化部课程/生命与死亡的隧道)
 - [摄影艺术欣赏与创作](材化部课程/摄影艺术欣赏与创作)
+<!-- COURSES:LIST:通识选修:end -->
+
 
 ### 公共基础
 
+<!-- COURSES:LIST:公共基础:start -->
 - [改革开放史](材化部课程/改革开放史)
 - [大学英语](材化部课程/大学英语)
 - [英语高级视听](材化部课程/英语高级视听)
@@ -272,9 +289,12 @@ hide:
 - [军事理论](材化部课程/军事理论)
 - [习近平新时代中国特色社会主义思想概论](材化部课程/习近平新时代中国特色社会主义思想概论)
 - [健康标准测试](材化部课程/健康标准测试)
+<!-- COURSES:LIST:公共基础:end -->
+
 
 ### 大类基础
 
+<!-- COURSES:LIST:大类基础:start -->
 - [无机化学实验](材化部课程/无机化学实验)
 - [无机化学](材化部课程/无机化学)
 - [无机化学（二）](材化部课程/无机化学（二）)
@@ -286,8 +306,10 @@ hide:
 - [物理化学实验](材化部课程/物理化学实验)
 - [物理化学](材化部课程/物理化学)
 - [工程力学](材化部课程/工程力学)
+<!-- COURSES:LIST:大类基础:end -->
 
 ---
+
 
 ## 苏大材化资料
 

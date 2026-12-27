@@ -292,7 +292,11 @@ class TestWriteJson(unittest.TestCase):
                 data = json.load(f)
         self.assertEqual(set(data.keys()), {"files"})
         self.assertEqual(len(data["files"]), 1)
-        self.assertEqual(list(data["files"][0].keys()), ["path", "size", "url", "source"])
+        rec = data["files"][0]
+        self.assertEqual(list(rec.keys())[:4], ["path", "size", "url", "source"])
+        self.assertIsInstance(rec["lfs"], bool)
+        self.assertIn(rec["kind"], ("其他", "压缩/安装包", "课件", "复习笔记", "试卷真题", "习题作业", "教材参考", "实验报告"))
+        self.assertEqual(rec["sourceStatus"], "unverified")
 
     def test_ensure_ascii_false_and_utf8(self):
         with tempfile.TemporaryDirectory() as d:
