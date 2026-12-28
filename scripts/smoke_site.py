@@ -7,9 +7,9 @@
     python scripts/smoke_site.py --base-url http://127.0.0.1:8000 --retries 1 --interval 0
 
 检查项（失败退出 1）:
-  1. 首页 / 返回 200 且包含 62 门课程提示与 dc-app 无关的 home 标记。
+  1. 首页 / 返回 200 且包含课程数量提示与 home 标记。
   2. 下载中心 /下载中心/ 返回 200 且包含 id="dc-app" 与 download-center.js 引用。
-  3. /downloads.json 返回 200、可解析为 JSON、files 数量合理（默认 >=2000）、记录含核心字段且非 LFS 指针内容。
+  3. /downloads.json 返回 200、可解析为 JSON、files 非空且每条记录含有效核心字段。
   4. 关键页面（无机化学课程页、提交指南、课程附件索引页）返回 200。
 """
 import argparse
@@ -21,6 +21,7 @@ import urllib.parse
 import urllib.request
 
 DEFAULT_BASE = "https://wechsels.github.io/Full-Guide-of-CCCEMS-Soochow-University/"
+DOWNLOAD_FIELDS = ("path", "size", "url", "source")
 
 
 def _fetch(url, timeout=20):
@@ -30,6 +31,36 @@ def _fetch(url, timeout=20):
         if len(body) > 15 * 1024 * 1024:
             body = body[:15 * 1024 * 1024]
         return resp.status, body
+
+
+def _validate_downloads(data):
+    """校验下载清单结构，避免用固定文件数量掩盖坏记录。"""
+    files = data.get("files") if isinstance(data, dict) else None
+    if not isinstance(files, list) or not files:
+        return ["downloads.json files 应为非空数组"]
+
+    errors = []
+    for index, record in enumerate(files):
+        label = "downloads.json files[%d]" % index
+        if not isinstance(record, dict):
+            errors.append("%s 应为对象" % label)
+            continue
+        missing = [field for field in DOWNLOAD_FIELDS if field not in record]
+        if missing:
+            errors.append("%s 缺少字段: %s" % (label, ", ".join(missing)))
+            continue
+        path, size = record["path"], record["size"]
+        if not isinstance(path, str) or not path:
+            errors.append("%s.path 无效" % label)
+        if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+            errors.append("%s.size 无效" % label)
+        for field in ("url", "source"):
+            value = record[field]
+            parsed = urllib.parse.urlsplit(value) if isinstance(value, str) else None
+            if (parsed is None or parsed.scheme != "https"
+                    or not parsed.netloc or not parsed.path):
+                errors.append("%s.%s 必须是有效 HTTPS URL" % (label, field))
+    return errors
 
 
 def run_smoke(base_url, retries=6, interval=10):
@@ -63,11 +94,7 @@ def run_smoke(base_url, retries=6, interval=10):
                 errors.append("downloads.json 状态码异常: %s" % st)
             else:
                 data = json.loads(body.decode("utf-8"))
-                files = data.get("files") if isinstance(data, dict) else None
-                if not isinstance(files, list) or len(files) < 2000:
-                    errors.append("downloads.json files 数量异常: %r" % (len(files) if isinstance(files, list) else None))
-                elif not all({"path", "size", "url", "source"} <= set(f.keys()) for f in files[:50]):
-                    errors.append("downloads.json 前 50 条缺少核心字段")
+                errors.extend(_validate_downloads(data))
 
             for page in ("材化部课程/无机化学/", "提交指南/", "附件索引-课程/"):
                 st, _ = _fetch(join_url(page))

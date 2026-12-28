@@ -105,8 +105,10 @@ class TestSmokeScript(unittest.TestCase):
             "": '<html><body class="home-title">共 62 门课程</body></html>'.encode("utf-8"),
             "%E4%B8%8B%E8%BD%BD%E4%B8%AD%E5%BF%83/": b'<div id="dc-app"></div><script src="download-center.js"></script>',
             "downloads.json": json.dumps({"files": [
-                {"path": "材化部课程/a/%d.pdf" % i, "size": 1, "url": "https://u", "source": "https://s"}
-                for i in range(2100)
+                {"path": "材化部课程/a/%d.pdf" % i, "size": 1,
+                 "url": "https://example.com/raw/%d" % i,
+                 "source": "https://example.com/source/%d" % i}
+                for i in range(2)
             ]}).encode("utf-8"),
             "%E6%9D%90%E5%8C%96%E9%83%A8%E8%AF%BE%E7%A8%8B/%E6%97%A0%E6%9C%BA%E5%8C%96%E5%AD%A6/": b"ok",
             "%E6%8F%90%E4%BA%A4%E6%8C%87%E5%8D%97/": b"ok",
@@ -130,6 +132,36 @@ class TestSmokeScript(unittest.TestCase):
         with mock.patch.object(smoke_site, "_fetch", side_effect=OSError("connection refused")), \
                 contextlib.redirect_stdout(io.StringIO()):
             self.assertFalse(smoke_site.run_smoke("http://smoke.local/", retries=2, interval=0))
+
+    def test_smoke_checks_every_download_record(self):
+        pages = {
+            "": '<html><body class="home-title">共 1 门课程</body></html>'.encode("utf-8"),
+            "%E4%B8%8B%E8%BD%BD%E4%B8%AD%E5%BF%83/": b'<div id="dc-app"></div><script src="download-center.js"></script>',
+            "downloads.json": json.dumps({"files": [
+                {"path": "材化部课程/a.pdf", "size": 1,
+                 "url": "https://example.com/raw/a",
+                 "source": "https://example.com/source/a"},
+                {"path": "材化部课程/b.pdf", "size": 1,
+                 "url": "https://example.com/raw/b"},
+            ]}).encode("utf-8"),
+            "%E6%9D%90%E5%8C%96%E9%83%A8%E8%AF%BE%E7%A8%8B/%E6%97%A0%E6%9C%BA%E5%8C%96%E5%AD%A6/": b"ok",
+            "%E6%8F%90%E4%BA%A4%E6%8C%87%E5%8D%97/": b"ok",
+            "%E9%99%84%E4%BB%B6%E7%B4%A2%E5%BC%95-%E8%AF%BE%E7%A8%8B/": b"ok",
+        }
+
+        def fake_urlopen(req, timeout=20):
+            url = req.full_url.replace("http://smoke.local/", "")
+            if url in pages:
+                class R(io.BytesIO):
+                    status = 200
+                    def __enter__(self): return self
+                    def __exit__(self, *a): self.close()
+                return R(pages[url])
+            raise RuntimeError("404 " + url)
+
+        with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(smoke_site.run_smoke("http://smoke.local/", retries=1, interval=0))
 
 
 if __name__ == "__main__":
