@@ -22,7 +22,7 @@ hide:
 </div>
 
 <p class="home-hint" id="home-search-hint"><!-- COURSES:COUNT:start -->
-共 62 门课程
+共 63 门课程
 <!-- COURSES:COUNT:end -->，输入课名即时筛选；也可以 <a href="#课程速查表">按类别看课程速查表</a>，或直接去 <a href="#苏大材化学习时光">学习时光</a> · <a href="#苏大材化资料">事务资料</a> · <a href="#苏大材化书籍推荐">书籍推荐</a>。</p>
 
 !!! tip "Agent Skill（免安装）：让 AI 助手帮你找资料、下载、问答与投稿"
@@ -132,6 +132,7 @@ hide:
 <li class="course-card" data-category="大类基础" data-name="有机化学"><a class="course-card__link" href="材化部课程/有机化学"><span class="course-card__name">有机化学</span><span class="course-card__cat">大类基础</span></a></li>
 <li class="course-card" data-category="大类基础" data-name="有机化学（二）"><a class="course-card__link" href="材化部课程/有机化学（二）"><span class="course-card__name">有机化学（二）</span><span class="course-card__cat">大类基础</span></a></li>
 <li class="course-card" data-category="大类基础" data-name="有机化学实验"><a class="course-card__link" href="材化部课程/有机化学实验"><span class="course-card__name">有机化学实验</span><span class="course-card__cat">大类基础</span></a></li>
+<li class="course-card" data-category="大类基础" data-name="有机化学实验（二）"><a class="course-card__link" href="材化部课程/有机化学实验（二）"><span class="course-card__name">有机化学实验（二）</span><span class="course-card__cat">大类基础</span></a></li>
 <li class="course-card" data-category="大类基础" data-name="分析化学"><a class="course-card__link" href="材化部课程/分析化学"><span class="course-card__name">分析化学</span><span class="course-card__cat">大类基础</span></a></li>
 <li class="course-card" data-category="大类基础" data-name="分析化学实验"><a class="course-card__link" href="材化部课程/分析化学实验"><span class="course-card__name">分析化学实验</span><span class="course-card__cat">大类基础</span></a></li>
 <li class="course-card" data-category="大类基础" data-name="物理化学"><a class="course-card__link" href="材化部课程/物理化学"><span class="course-card__name">物理化学</span><span class="course-card__cat">大类基础</span></a></li>
@@ -303,6 +304,7 @@ hide:
 - [分析化学实验](材化部课程/分析化学实验)
 - [有机化学实验](材化部课程/有机化学实验)
 - [分析化学](材化部课程/分析化学)
+- [有机化学实验（二）](材化部课程/有机化学实验（二）)
 - [物理化学实验](材化部课程/物理化学实验)
 - [物理化学](材化部课程/物理化学)
 - [工程力学](材化部课程/工程力学)

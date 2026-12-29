@@ -52,234 +52,241 @@
       "listOrder": 6
     },
     {
+      "name": "有机化学实验（二）",
+      "category": "大类基础",
+      "path": "材化部课程/有机化学实验（二）",
+      "cardOrder": 6,
+      "listOrder": 8
+    },
+    {
       "name": "分析化学",
       "category": "大类基础",
       "path": "材化部课程/分析化学",
-      "cardOrder": 6,
+      "cardOrder": 7,
       "listOrder": 7
     },
     {
       "name": "分析化学实验",
       "category": "大类基础",
       "path": "材化部课程/分析化学实验",
-      "cardOrder": 7,
+      "cardOrder": 8,
       "listOrder": 5
     },
     {
       "name": "物理化学",
       "category": "大类基础",
       "path": "材化部课程/物理化学",
-      "cardOrder": 8,
+      "cardOrder": 9,
       "listOrder": 9
     },
     {
       "name": "工程力学",
       "category": "大类基础",
       "path": "材化部课程/工程力学",
-      "cardOrder": 9,
+      "cardOrder": 10,
       "listOrder": 10
     },
     {
       "name": "物理化学实验",
       "category": "大类基础",
       "path": "材化部课程/物理化学实验",
-      "cardOrder": 10,
+      "cardOrder": 11,
       "listOrder": 8
     },
     {
       "name": "高等数学",
       "category": "公共基础",
       "path": "材化部课程/高等数学",
-      "cardOrder": 11,
+      "cardOrder": 12,
       "listOrder": 8
     },
     {
       "name": "普通物理",
       "category": "公共基础",
       "path": "材化部课程/普通物理",
-      "cardOrder": 12,
+      "cardOrder": 13,
       "listOrder": 14
     },
     {
       "name": "普通物理实验",
       "category": "公共基础",
       "path": "材化部课程/普通物理实验",
-      "cardOrder": 13,
+      "cardOrder": 14,
       "listOrder": 18
     },
     {
       "name": "大学英语",
       "category": "公共基础",
       "path": "材化部课程/大学英语",
-      "cardOrder": 14,
+      "cardOrder": 15,
       "listOrder": 1
     },
     {
       "name": "程序设计及应用（Python）",
       "category": "公共基础",
       "path": "材化部课程/程序设计及应用（Python）",
-      "cardOrder": 15,
+      "cardOrder": 16,
       "listOrder": 15
     },
     {
       "name": "计算机信息技术（计算思维）",
       "category": "公共基础",
       "path": "材化部课程/计算机信息技术（计算思维）",
-      "cardOrder": 16,
+      "cardOrder": 17,
       "listOrder": 9
     },
     {
       "name": "军事技能",
       "category": "公共基础",
       "path": "材化部课程/军事技能",
-      "cardOrder": 17,
+      "cardOrder": 18,
       "listOrder": 4
     },
     {
       "name": "军事理论",
       "category": "公共基础",
       "path": "材化部课程/军事理论",
-      "cardOrder": 18,
+      "cardOrder": 19,
       "listOrder": 22
     },
     {
       "name": "公共体育",
       "category": "公共基础",
       "path": "材化部课程/公共体育",
-      "cardOrder": 19,
+      "cardOrder": 20,
       "listOrder": 7
     },
     {
       "name": "健康标准测试",
       "category": "公共基础",
       "path": "材化部课程/健康标准测试",
-      "cardOrder": 20,
+      "cardOrder": 21,
       "listOrder": 24
     },
     {
       "name": "思想道德与法治",
       "category": "公共基础",
       "path": "材化部课程/思想道德与法治",
-      "cardOrder": 21,
+      "cardOrder": 22,
       "listOrder": 12
     },
     {
       "name": "中国近现代史纲要",
       "category": "公共基础",
       "path": "材化部课程/中国近现代史纲要",
-      "cardOrder": 22,
+      "cardOrder": 23,
       "listOrder": 5
     },
     {
       "name": "马克思主义基本原理",
       "category": "公共基础",
       "path": "材化部课程/马克思主义基本原理",
-      "cardOrder": 23,
+      "cardOrder": 24,
       "listOrder": 21
     },
     {
       "name": "习近平新时代中国特色社会主义思想概论",
       "category": "公共基础",
       "path": "材化部课程/习近平新时代中国特色社会主义思想概论",
-      "cardOrder": 24,
+      "cardOrder": 25,
       "listOrder": 23
     },
     {
       "name": "改革开放史",
       "category": "公共基础",
       "path": "材化部课程/改革开放史",
-      "cardOrder": 25,
+      "cardOrder": 26,
       "listOrder": 0
     },
     {
       "name": "形势与政策",
       "category": "公共基础",
       "path": "材化部课程/形势与政策",
-      "cardOrder": 26,
+      "cardOrder": 27,
       "listOrder": 6
     },
     {
       "name": "思想政治理论课实践",
       "category": "公共基础",
       "path": "材化部课程/思想政治理论课实践",
-      "cardOrder": 27,
+      "cardOrder": 28,
       "listOrder": 13
     },
     {
       "name": "大学生心理健康教育",
       "category": "公共基础",
       "path": "材化部课程/大学生心理健康教育",
-      "cardOrder": 28,
+      "cardOrder": 29,
       "listOrder": 10
     },
     {
       "name": "英语高级视听",
       "category": "公共基础",
       "path": "材化部课程/英语高级视听",
-      "cardOrder": 29,
+      "cardOrder": 30,
       "listOrder": 2
     },
     {
       "name": "翻译与英语写作",
       "category": "公共基础",
       "path": "材化部课程/翻译与英语写作",
-      "cardOrder": 30,
+      "cardOrder": 31,
       "listOrder": 3
     },
     {
       "name": "英语报刊选读",
       "category": "公共基础",
       "path": "材化部课程/英语报刊选读",
-      "cardOrder": 31,
+      "cardOrder": 32,
       "listOrder": 11
     },
     {
       "name": "英语高级口语",
       "category": "公共基础",
       "path": "材化部课程/英语高级口语",
-      "cardOrder": 32,
+      "cardOrder": 33,
       "listOrder": 16
     },
     {
       "name": "英语影视欣赏",
       "category": "公共基础",
       "path": "材化部课程/英语影视欣赏",
-      "cardOrder": 33,
+      "cardOrder": 34,
       "listOrder": 17
     },
     {
       "name": "中国特色文化英语教学",
       "category": "公共基础",
       "path": "材化部课程/中国特色文化英语教学",
-      "cardOrder": 34,
+      "cardOrder": 35,
       "listOrder": 20
     },
     {
       "name": "跨文化交际",
       "category": "公共基础",
       "path": "材化部课程/跨文化交际",
-      "cardOrder": 35,
+      "cardOrder": 36,
       "listOrder": 19
     },
     {
       "name": "结构化学（一）",
       "category": "专业必修",
       "path": "材化部课程/结构化学（一）",
-      "cardOrder": 36,
+      "cardOrder": 37,
       "listOrder": 1
     },
     {
       "name": "化工基础",
       "category": "专业必修",
       "path": "材化部课程/化工基础",
-      "cardOrder": 37,
+      "cardOrder": 38,
       "listOrder": 2
     },
     {
       "name": "高分子化学（一）（双语）",
       "category": "专业必修",
       "path": "材化部课程/高分子化学（一）（双语）",
-      "cardOrder": 38,
+      "cardOrder": 39,
       "listOrder": 0
     },
     {
@@ -287,7 +294,7 @@
       "category": "专业必修",
       "path": "材化部课程/毕业设计",
       "listNote": "（含学位论文模板）",
-      "cardOrder": 39,
+      "cardOrder": 40,
       "listOrder": 4
     },
     {
