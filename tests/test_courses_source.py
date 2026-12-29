@@ -26,7 +26,7 @@ class TestCoursesSingleSource(unittest.TestCase):
         data_dirs = {c["path"].split("/", 1)[1] for c in data["courses"]}
         self.assertEqual(data_dirs, sync_courses.course_dir_names())
         self.assertEqual(len(data["courses"]), len(data_dirs))
-        self.assertEqual(len(data["courses"]), 62)
+        self.assertEqual(len(data["courses"]), 63)
 
     def test_homepage_is_synced_and_count_is_correct(self):
         data = sync_courses.load_data()
@@ -44,7 +44,7 @@ class TestCoursesSingleSource(unittest.TestCase):
 
         # 模拟首页被改回「共 60 门课程」
         text = (ROOT / "docs" / "README.md").read_text(encoding="utf-8")
-        mutated = text.replace("共 62 门课程", "共 60 门课程", 1)
+        mutated = text.replace("共 63 门课程", "共 60 门课程", 1)
         self.assertNotEqual(mutated, text)
         orig_home = check_courses.HOMEPAGE
         import tempfile
@@ -69,7 +69,7 @@ class TestCoursesSingleSource(unittest.TestCase):
             "path": "材化部课程/测试回归课程",
         })
         blocks = sync_courses.render_blocks(modified)
-        self.assertIn("共 63 门课程", blocks["COURSES:COUNT"])
+        self.assertIn("共 64 门课程", blocks["COURSES:COUNT"])
         self.assertIn('href="材化部课程/测试回归课程"', blocks["COURSES:CARDS"])
         self.assertIn("- [测试回归课程](材化部课程/测试回归课程)", blocks["COURSES:LIST:专业必修"])
 
